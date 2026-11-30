@@ -1127,6 +1127,12 @@ Example for not using known indels, but all other provided reference file:
 nextflow run nf-core/sarek --known_indels false --genome GRCh38.GATK
 ```
 
+### MSIsensor2 models for GATK.GRCh37
+
+The `GATK.GRCh37` preset uses the humanG1Kv37 reference. If MSIsensor2 reports a reference mismatch, download
+the [b37/humanG1Kv37 models](https://github.com/niu-lab/msisensor2/tree/master/models_b37_HumanG1Kv37)
+and set `--msisensor2_models /path/to/models_b37_HumanG1Kv37`.
+
 ### Where do the used reference genomes originate from
 
 For GATK.GRCh38 the links for each reference file and the corresponding processes that use them is listed below. For GATK.GRCh37 the files originate from the same sources:
