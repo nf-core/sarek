@@ -42,7 +42,6 @@ IMPORT MODULES / SUBWORKFLOWS / WORKFLOWS
 include { SAREK } from './workflows/sarek'
 include { PIPELINE_COMPLETION } from './subworkflows/local/utils_nfcore_sarek_pipeline'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_sarek_pipeline'
-include { getReferenceNames } from 'plugin/nf-core-utils'
 include { intervalsChecked } from './subworkflows/local/utils_nfcore_sarek_pipeline'
 include { PREPARE_GENOME } from './subworkflows/local/prepare_genome'
 include { PREPARE_INTERVALS } from './subworkflows/local/prepare_intervals'
@@ -367,12 +366,11 @@ workflow {
         params.vep_loftee,
         params.vep_loftee_gerp_bigwig,
         params.genome,
-        params.genomes,
         params.igenomes_ignore,
         params.references,
         params.references_datasheets_path,
         references_schema,
-        params.subMap(getReferenceNames(schema: references_schema)),
+        params,
         skip_tools,
         tools,
     )

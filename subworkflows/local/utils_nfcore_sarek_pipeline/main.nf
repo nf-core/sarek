@@ -38,12 +38,11 @@ workflow PIPELINE_INITIALISATION {
     vep_loftee // boolean: Enable the VEP LOFTEE plugin
     vep_loftee_gerp_bigwig //  string: Path to the GERP BigWig file for LOFTEE
     genome // string: iGenomes key, or datasheet name with igenomes_ignore
-    genomes // map: iGenomes catalogue
     igenomes_ignore // boolean: Read --genome as a datasheet name
     references_datasheet // string: Path to a references datasheet
     references_datasheets_path // string: Location of the datasheets used with igenomes_ignore
     references_schema // string: Path to the references datasheet schema
-    references_params // map: Reference params: null reads the datasheet or genome config, false turns one off
+    pipeline_params // map: Pipeline params: getReferences() reads the reference params, genome and genomes from it
     skip_tools //   list: lowercased tools to skip
     tools //   list: lowercased tools to run
 
@@ -110,7 +109,7 @@ workflow PIPELINE_INITIALISATION {
     UTILS_NFCORE_PIPELINE(nextflow_cli_args)
 
     // Custom validation for pipeline parameters
-    validateInputParameters(references_params.intervals, vep_loftee, vep_loftee_gerp_bigwig, tools)
+    validateInputParameters(pipeline_params.intervals, vep_loftee, vep_loftee_gerp_bigwig, tools)
 
     params.input_restart = retrieveInput((!params.build_only_index && !input), params.step, params.outdir)
 
@@ -132,7 +131,7 @@ workflow PIPELINE_INITIALISATION {
     def references_resolved = getReferences(
         schema: references_schema,
         rows: references_path ? samplesheetToList(references_path, references_schema, unrecognisedHeaders: 'skip') : null,
-        params: references_params + [genome: genome, genomes: genomes],
+        params: pipeline_params,
     )
     intervalsMatchReference(references_resolved.intervals, references_resolved.fasta_fai)
 
