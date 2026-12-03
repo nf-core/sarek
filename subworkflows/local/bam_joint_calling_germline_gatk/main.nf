@@ -47,7 +47,10 @@ workflow BAM_JOINT_CALLING_GERMLINE_GATK {
     // Convert all sample vcfs into a genomicsdb workspace using genomicsdbimport
     GATK4_GENOMICSDBIMPORT(gendb_input, false, false, false)
 
-    genotype_input = GATK4_GENOMICSDBIMPORT.out.genomicsdb.map{ meta, genomicsdb -> [ meta, genomicsdb, [], [], [] ] }
+    // Pass the scatter interval file to GenotypeGVCFs, required by --include-non-variant-sites
+    genotype_input = GATK4_GENOMICSDBIMPORT.out.genomicsdb
+        .join(gendb_input.map{ meta, _gvcf, _tbi, intervals, _bed, _dict -> [ meta, intervals ] }, failOnMismatch: true, failOnDuplicate: true)
+        .map{ meta, genomicsdb, intervals -> [ meta, genomicsdb, [], intervals, [] ] }
 
     // Joint genotyping performed using GenotypeGVCFs
     // Sort vcfs called by interval within each VCF

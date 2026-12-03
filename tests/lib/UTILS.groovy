@@ -88,6 +88,10 @@ class UTILS {
                 }
             }
 
+            // Check that the VCFs contain records without an ALT allele (needs --include-non-variant-sites)
+            if (scenario.vcf_non_variant_check) {
+                assertion.add(vcf_files.collect { file -> file.tokenize('/').last() + ":hasNonVariantRecords," + path(absolutePath(file)).linesGzip.any { line -> !line.startsWith('#') && line.split('\t')[4] == '.' } })
+            }
             // Check for specific VCF header fields if requested
             if (scenario.vcf_header_check) {
                 assertion.add(vcf_files.isEmpty() ? 'No VCF files' : vcf_files.collect { file -> file.tokenize('/').last() + ":header.contains(${scenario.vcf_header_check})," + path(absolutePath(file)).vcf.header.toString().contains(scenario.vcf_header_check) })
