@@ -1,0 +1,50 @@
+nextflow_workflow {
+
+    name "Test Subworkflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER"
+    script "../main.nf"
+    workflow "VCF_VARIANT_FILTERING_HAPLOTYPECALLER"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "vcf_variant_filtering_haplotypecaller"
+
+    // Regression test for https://github.com/nf-core/sarek/issues/1146
+    test("VCF_VARIANT_FILTERING_HAPLOTYPECALLER - VCF without records skips filtering") {
+
+        when {
+            workflow {
+                """
+                // no_records.vcf.gz: header of test2_haplotc.vcf.gz from nf-core/test-datasets, no records, contig renamed to the chr22 test genome
+                input[0] = channel.of([
+                    [ id: 'test', num_intervals: 1, variantcaller: 'haplotypecaller' ],
+                    file("${moduleDir}/tests/no_records.vcf.gz", checkIfExists: true),
+                    file("${moduleDir}/tests/no_records.vcf.gz.tbi", checkIfExists: true)
+                ])
+                input[1] = channel.value([ [ id: 'fasta' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true) ])
+                input[2] = channel.value([ [ id: 'fai' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true) ])
+                input[3] = channel.value([ [ id: 'dict' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.dict', checkIfExists: true) ])
+                input[4] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true))
+                input[5] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz', checkIfExists: true))
+                input[6] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz.tbi', checkIfExists: true))
+                input[7] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz', checkIfExists: true))
+                input[8] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz.tbi', checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert workflow.out.filtered_vcf.size() == 1 },
+                { assert workflow.out.filtered_tbi.size() == 1 },
+                { assert workflow.out.filtered_vcf[0][0] == [ id: 'test', variantcaller: 'haplotypecaller' ] },
+                { assert path(workflow.out.filtered_vcf[0][1]).vcf.variantCount == 0 },
+                { assert snapshot(
+                    workflow.out.filtered_vcf.collect { meta, vcf -> [ meta, file(vcf).name ] },
+                    workflow.out.filtered_tbi.collect { meta, tbi -> [ meta, file(tbi).name ] }
+                ).match() }
+            )
+        }
+    }
+}

@@ -22,18 +22,27 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
     known_sites     = known_sites_indels.concat(known_sites_snps).flatten().unique().collect()
     known_sites_tbi = known_sites_indels_tbi.concat(known_sites_snps_tbi).flatten().unique().collect()
 
+    // FilterVariantTranches (GATK 4.6.1.0, afterFirstPass) fails when no SNP or indel record carries the CNN score, so such VCFs skip both steps (#1146)
+    vcf_branch = vcf.branch { _meta, vcf_, _tbi ->
+        filter: hasSnpOrIndel(vcf_)
+        skip: true
+    }
+    vcf_branch.skip.subscribe { meta, _vcf, _tbi -> log.warn("${meta.id} (${meta.variantcaller}): VCF has no SNP or indel records, skipping CNNScoreVariants and FilterVariantTranches") }
+
     // Don't scatter/gather by intervals, because especially for small regions (targeted or WGS), it easily fails with 0 SNPS in region
-    cnn_in = vcf.combine(intervals_bed_combined).map{ meta, vcf_, tbi, intervals -> [ meta, vcf_, tbi, [], intervals ] }
+    cnn_in = vcf_branch.filter.combine(intervals_bed_combined).map{ meta, vcf_, tbi, intervals -> [ meta, vcf_, tbi, [], intervals ] }
 
     CNNSCOREVARIANTS(cnn_in, fasta_, fasta_fai_, dict_, [], [])
 
     FILTERVARIANTTRANCHES(CNNSCOREVARIANTS.out.vcf.join(CNNSCOREVARIANTS.out.tbi, failOnDuplicate: true, failOnMismatch: true).combine(intervals_bed_combined), known_sites, known_sites_tbi, fasta_, fasta_fai_, dict_)
 
     filtered_vcf = FILTERVARIANTTRANCHES.out.vcf
+        .mix(vcf_branch.skip.map{ meta, vcf_, _tbi -> [ meta, vcf_ ] })
         // remove no longer necessary field: num_intervals
         .map{ meta, vcf_ -> [ meta - meta.subMap('num_intervals'), vcf_ ] }
 
     filtered_tbi = FILTERVARIANTTRANCHES.out.tbi
+        .mix(vcf_branch.skip.map{ meta, _vcf, tbi -> [ meta, tbi ] })
         // remove no longer necessary field: num_intervals
         .map{ meta, tbi -> [ meta - meta.subMap('num_intervals'), tbi ] }
 
@@ -42,4 +51,22 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
     filtered_vcf
     filtered_tbi
 
+}
+
+// True when the bgzipped VCF has a record that htsjdk types as SNP or INDEL (VariantContext.determinePolymorphicType).
+// Reading stops at the first such record. Spanning deletions (*) are ignored, so a doubtful record keeps the VCF on the filtering path.
+def hasSnpOrIndel(vcf) {
+    return new java.util.zip.GZIPInputStream(vcf.newInputStream()).newReader().withCloseable { reader ->
+        reader.lines().anyMatch { line ->
+            if (line.startsWith('#')) {
+                return false
+            }
+            def fields = line.split('\t', 6)
+            def ref    = fields[3]
+            def types  = fields[4].tokenize(',').findAll { alt -> alt != '*' && alt != '.' }.collect { alt ->
+                alt.startsWith('<') || alt.contains('[') || alt.contains(']') ? 'SYMBOLIC' : alt.length() != ref.length() ? 'INDEL' : alt.length() == 1 ? 'SNP' : 'MNP'
+            }.unique()
+            return types == ['SNP'] || types == ['INDEL']
+        }
+    }
 }
