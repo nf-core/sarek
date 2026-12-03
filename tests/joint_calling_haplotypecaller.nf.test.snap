@@ -225,12 +225,14 @@
                 "testN.haplotypecaller.g.vcf.gz:md5,44590f25a9ed621929879cefc601f95a",
                 "testT.haplotypecaller.g.vcf.gz:md5,e37d210dda0bfe2716502353328b1103"
             ],
-            "No warnings"
+            [
+                "WARN: If GATK's or Parabricks' Haplotypecaller, Sentieon's Dnascope and/or Sentieon's Haplotyper is specified, but without `--dbsnp`, `--known_snps`, `--known_indels` or the associated resource labels (ie `known_snps_vqsr`), no variant recalibration will be done. For recalibration you must provide all of these resources."
+            ]
         ],
-        "timestamp": "2026-12-03T19:04:06.239067721",
+        "timestamp": "2026-11-05T07:37:18.849644881",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.7"
+            "nextflow": "25.10.4"
         }
     },
     "-profile test --input tests/csv/3.0/mapped_joint_bam.csv --tools haplotypecaller --joint_germline --dbsnp_vqsr null --known_snps_vqsr null --known_indels_vqsr null --nucleotides_per_second 20": {
@@ -462,12 +464,14 @@
                 "testN.haplotypecaller.g.vcf.gz:md5,44590f25a9ed621929879cefc601f95a",
                 "testT.haplotypecaller.g.vcf.gz:md5,e37d210dda0bfe2716502353328b1103"
             ],
-            "No warnings"
+            [
+                "WARN: If GATK's or Parabricks' Haplotypecaller, Sentieon's Dnascope and/or Sentieon's Haplotyper is specified, but without `--dbsnp`, `--known_snps`, `--known_indels` or the associated resource labels (ie `known_snps_vqsr`), no variant recalibration will be done. For recalibration you must provide all of these resources."
+            ]
         ],
-        "timestamp": "2026-12-03T19:02:51.268407282",
+        "timestamp": "2026-11-05T07:35:49.533842873",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.7"
+            "nextflow": "25.10.4"
         }
     },
     "Fails with --no_intervals and --joint_germline for haplotypecaller": {

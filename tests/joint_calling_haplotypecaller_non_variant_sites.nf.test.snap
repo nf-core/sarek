@@ -230,7 +230,9 @@
                 "testN.haplotypecaller.g.vcf.gz:hasNonVariantRecords,false",
                 "testT.haplotypecaller.g.vcf.gz:hasNonVariantRecords,false"
             ],
-            "No warnings"
+            [
+                "WARN: If GATK's or Parabricks' Haplotypecaller, Sentieon's Dnascope and/or Sentieon's Haplotyper is specified, but without `--dbsnp`, `--known_snps`, `--known_indels` or the associated resource labels (ie `known_snps_vqsr`), no variant recalibration will be done. For recalibration you must provide all of these resources."
+            ]
         ],
         "timestamp": "2026-12-03T18:56:47.717407451",
         "meta": {
