@@ -17,6 +17,7 @@ class UTILS {
             "Check script",
             "Creating env using",
             "Downloading plugin",
+            "getReferences() is beta",
             "Got an interrupted exception while taking agent result",
             "Pulling Singularity image",
             "Staging foreign file",
