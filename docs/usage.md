@@ -1103,7 +1103,7 @@ For common genomes, such as GRCh38 and GRCh37, the pipeline is shipped with (alm
 
 ### No igenomes reference files are used
 
-If none of your required genome files are in igenomes, `--igenomes_ignore` must be set to ignore any igenomes input and `--genome null`. The `fasta` file is the only required input file and must be provided to run the pipeline. All other possible reference file can be provided in addition. For details, see the paramter documentation.
+If none of your required genome files are in igenomes, `--igenomes_ignore` must be set to ignore any igenomes input and `--genome null`. The `fasta` file is the only required input file and must be provided to run the pipeline. All other possible reference file can be provided in addition. For details, see the parameter documentation.
 
 Minimal example for custom genomes:
 
