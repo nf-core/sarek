@@ -738,7 +738,7 @@ Sarek can be started at different points in the analysis by setting the paramete
 
 ## FilterVariantTranches defaults
 
-Without `--joint_germline`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are filtered in two steps. The same steps also filter some other single-sample callers, such as Sentieon DNAscope.
+Without `--joint_germline`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are filtered in two steps. Sentieon DNAscope is not filtered by these steps. It uses the Sentieon DNAModelApply model instead.
 First, GATK CNNScoreVariants runs the 1D model without reads and writes a score to the `CNN_1D` INFO field.
 Then GATK FilterVariantTranches filters the variants on that score.
 
