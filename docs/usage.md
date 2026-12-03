@@ -252,7 +252,7 @@ Differences to the CPU equivalents:
 - Each Parabricks caller runs once per sample (or tumor/normal pair) on the combined intervals BED, instead of being scattered per [interval group](#intervals-for-base-quality-score-recalibration-and-variantcalling).
 - Parabricks DeepVariant only outputs a VCF, no gVCF.
 - Parabricks HaplotypeCaller supports joint germline calling with `--joint_germline`. Parabricks produces a gVCF per sample on the GPU. The joint genotyping and VQSR steps then run on the CPU with GATK's GenomicsDBImport, GenotypeGVCFs, VariantRecalibrator and ApplyVQSR, as for GATK's HaplotypeCaller. Intervals are required, so `--no_intervals` cannot be used.
-- Without `--joint_germline`, Parabricks HaplotypeCaller VCFs are filtered with GATK's CNNScoreVariants and FilterVariantTranches. Add `--skip_tools parabricks_haplotypecaller_filter` to skip this.
+- Without `--joint_germline`, Parabricks HaplotypeCaller VCFs are filtered with GATK's CNNScoreVariants and FilterVariantTranches, see [FilterVariantTranches defaults](#filtervarianttranches-defaults). Add `--skip_tools parabricks_haplotypecaller_filter` to skip this.
 - `pbrun haplotypecaller` cannot take `--dbsnp`. When `--dbsnp` is set, rsIDs are added to single-sample VCFs with `pbrun dbsnp`.
 - `--gatk_pcr_indel_model` is passed to Parabricks HaplotypeCaller. Parabricks only accepts a subset of GATK HaplotypeCaller options, see the [Parabricks HaplotypeCaller documentation](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_haplotypecaller.html).
 
@@ -735,6 +735,41 @@ Sarek can be started at different points in the analysis by setting the paramete
 | [Strelka](https://github.com/Illumina/strelka)                                                                                      |  x  |  x  |   -   |    -     |     -      |           x            |
 | [TIDDIT](https://github.com/SciLifeLab/TIDDIT)                                                                                      |  x  |  x  |   x   |    x     |     x      |           x            |
 | [Varlociraptor](https://varlociraptor.github.io/landing/)                                                                           |  x  |  x  |   x   |    x     |     x      |           x            |
+
+## FilterVariantTranches defaults
+
+Without `--joint_germline`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are filtered in two steps. Sentieon DNAscope is not filtered by these steps. It uses the Sentieon DNAModelApply model instead.
+First, GATK CNNScoreVariants runs the 1D model without reads and writes a score to the `CNN_1D` INFO field.
+Then GATK FilterVariantTranches filters the variants on that score.
+
+Sarek sets only the INFO key, in `conf/modules/haplotypecaller.config`:
+
+- INFO key: `--info-key CNN_1D`.
+- SNP tranche: `--snp-tranche`, not set, so the GATK 4.7.0.0 default of 99.95 applies.
+- Indel tranche: `--indel-tranche`, not set, so the GATK 4.7.0.0 default of 99.4 applies.
+- `--invalidate-previous-filters`: not set, so the GATK default of `false` applies.
+- Resources: every file given with `--dbsnp`, `--known_snps` and `--known_indels`.
+
+The defaults are listed in the [FilterVariantTranches source for GATK 4.7.0.0](https://github.com/broadinstitute/gatk/blob/4.7.0.0/src/main/java/org/broadinstitute/hellbender/tools/walkers/vqsr/FilterVariantTranches.java) and in the [FilterVariantTranches documentation](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches).
+
+Filtering is skipped, and the unfiltered VCF is kept, in these cases:
+
+- None of `--dbsnp`, `--known_snps` and `--known_indels` is set.
+- `--joint_germline` is set. Joint germline calling filters the joint VCF with VQSR instead.
+- `--skip_tools haplotypecaller_filter` for GATK HaplotypeCaller.
+- `--skip_tools haplotyper_filter` for Sentieon Haplotyper.
+- `--skip_tools parabricks_haplotypecaller_filter` for Parabricks HaplotypeCaller.
+
+To change the tranches, use a custom config with [`-c`](#-c).
+Keep `--info-key CNN_1D`, because `ext.args` replaces the default value.
+
+```groovy
+process {
+    withName: '.*VCF_VARIANT_FILTERING_HAPLOTYPECALLER:FILTERVARIANTTRANCHES' {
+        ext.args = { "--info-key CNN_1D --snp-tranche 99.9 --indel-tranche 99.0" }
+    }
+}
+```
 
 ## Handle Control-FREEC error `std::length_error: cannot create std::vector larger than max_size()`
 
@@ -1522,7 +1557,7 @@ Sentieon's dnascope can output both a vcf-file and a gvcf-file in the same run; 
 Sentieon's function `Haplotyper` is used in much the same way as `DNAscope`.
 To use Sentieon's function `Haplotyper`, specify `sentieon_haplotyper` as one of the tools.
 This can, for example, be done by adding `--tools sentieon_haplotyper` to the `nextflow run` command.
-In order to skip the GATK-based variant-filter, one may add `--skip_tools haplotyper_filter` to the `nextflow run` command.
+In order to skip the GATK-based variant-filter, one may add `--skip_tools haplotyper_filter` to the `nextflow run` command, see [FilterVariantTranches defaults](#filtervarianttranches-defaults).
 Sarek also provides the option `sentieon_haplotyper_emit_mode` which can be used to set the [emit-mode](https://support.sentieon.com/manual/usages/general/#haplotyper-algorithm) of Sentieon's haplotyper.
 Sentieon's haplotyper can output both a vcf-file and a gvcf-file in the same run; this is achieved by setting `sentieon_haplotyper_emit_mode` to `<vcf_emit_mode>,gvcf`, where `<vcf_emit_mode>` is `variant`, `confident` or `all`.
 
