@@ -1,0 +1,29 @@
+{
+    "VCF_VARIANT_FILTERING_HAPLOTYPECALLER - VCF without records skips filtering": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test",
+                        "variantcaller": "haplotypecaller"
+                    },
+                    "no_records.vcf.gz"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "test",
+                        "variantcaller": "haplotypecaller"
+                    },
+                    "no_records.vcf.gz.tbi"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-03T16:52:48.467854427",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
