@@ -40,9 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Parameters
 
-| Params               | status |
-| -------------------- | ------ |
-| `--deepsomatic_ffpe` | Added  |
+| Params                     | status |
+| -------------------------- | ------ |
+| `--deepsomatic_ffpe`       | Added  |
 | `--vep_loftee_gerp_bigwig` | Added  |
 
 ### Developer section
