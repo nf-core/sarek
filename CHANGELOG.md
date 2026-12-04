@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- [#2436](https://github.com/nf-core/sarek/pull/2436) - bcftools mpileup VCFs now carry the `<patient>_<sample>` sample name like the other germline callers ([#1528](https://github.com/nf-core/sarek/issues/1528))
 - [#2353](https://github.com/nf-core/sarek/pull/2353) - Update `gatk4/haplotypecaller` so dbSNP is no longer copied back from scratch into every HaplotypeCaller work directory ([#1127](https://github.com/nf-core/sarek/issues/1127))
 - [#2412](https://github.com/nf-core/sarek/pull/2412) - `--tools` and `--skip_tools` are now case-insensitive (e.g. `--tools DeepVariant,Strelka`), based on [#1188](https://github.com/nf-core/sarek/pull/1188) by [@adamrtalbot](https://github.com/adamrtalbot)
 - [#2416](https://github.com/nf-core/sarek/pull/2416) - Without `--dbsnp`, `--known_indels` or `--known_snps`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are passed on unfiltered instead of being dropped from annotation and QC

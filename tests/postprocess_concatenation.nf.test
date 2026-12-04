@@ -17,6 +17,19 @@ nextflow_pipeline {
             include_freebayes_unfiltered: true,
             ignoreFiles: '**/{testN.germline,testT.germline,*freebayes}.vcf{,.gz}',
             no_conda: true
+        ],
+        [
+            name: "-profile test --concatenate_vcfs --tools freebayes,mpileup (FASTQ start)",
+            params: [
+                concatenate_vcfs: true,
+                tools: 'freebayes,mpileup',
+                skip_tools: 'baserecalibrator'
+            ],
+            include_freebayes_unfiltered: true,
+            vcf_sample_check: true,
+            snapshot_ignore: 'Cannot extract flowcell ID', // timing dependent
+            ignoreFiles: '**/{test.germline,*freebayes}.vcf{,.gz}',
+            no_conda: true
         ]
     ]
 
