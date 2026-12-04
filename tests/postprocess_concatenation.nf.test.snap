@@ -352,7 +352,9 @@
                 "test.bcftools.vcf.gz:md5,1f07e163767e5707fe4c9f2b7c9f9bc1",
                 "test.freebayes.filtered.vcf.gz:md5,5775b20784424573642dab6991d85982"
             ],
-            "No warnings"
+            [
+                "WARN: FASTQ file(/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/fastq/test_1.fastq.gz): Cannot extract flowcell ID from @normal#21#998579#1/1"
+            ]
         ],
         "timestamp": "2026-12-03T20:32:44.355808849",
         "meta": {
