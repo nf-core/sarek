@@ -27,6 +27,7 @@ nextflow_pipeline {
             ],
             include_freebayes_unfiltered: true,
             vcf_sample_check: true,
+            snapshot_ignore: 'Cannot extract flowcell ID', // timing dependent
             ignoreFiles: '**/{test.germline,*freebayes}.vcf{,.gz}',
             no_conda: true
         ]
