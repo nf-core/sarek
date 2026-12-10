@@ -60,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2417](https://github.com/nf-core/sarek/pull/2417) - Sentieon DnaScope and Haplotyper share `vcf_joint_calling_or_filtering_sentieon` (joint germline calling with Sentieon tools, or single-sample filtering); `bam_joint_calling_germline_sentieon` gates VQSR with a filter instead of if/else
 - [#2420](https://github.com/nf-core/sarek/pull/2420) - Use `=` instead of `.tap{}` for channel assignment in `samplesheet_to_channel`, and document `=` over `.set{}`/`.tap{}` in `CONTRIBUTING.md`
 - [#2410](https://github.com/nf-core/sarek/pull/2410) - Remove the `--tools`/`--skip_tools` based `ext.when` gates from `conf/modules/*.config`: the decision is now taken in the workflow code (subworkflows get `tools`/`skip_tools` via `take:`, cache downloads are selected in `main.nf`)
-- [#2437](https://github.com/nf-core/sarek/pull/2437) - Move the `VCFTOOLS_TSTV_COUNT` `errorStrategy = 'ignore'` from `lofreq.config` to `modules.config`, so it is not mistaken for a LoFreq-only setting ([#2006](https://github.com/nf-core/sarek/issues/2006))
+- [#2437](https://github.com/nf-core/sarek/pull/2437) - Replace the `VCFTOOLS_TSTV_COUNT` `errorStrategy = 'ignore'` in `lofreq.config` with the `error_ignore` label on the patched `vcftools` module, so the ignore no longer reads as a LoFreq-only setting and now covers all VCFtools steps ([#2006](https://github.com/nf-core/sarek/issues/2006))
 
 #### Fixed
 
