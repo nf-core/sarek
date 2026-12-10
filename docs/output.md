@@ -475,9 +475,7 @@ For further reading and documentation see the [bcftools manual](https://samtools
 ##### GATK Germline Single Sample Variant Calling
 
 [GATK Single Sample Variant Calling](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels-)
-uses HaplotypeCaller in its default single-sample mode to call variants. The VCF that HaplotypeCaller emits errors on the side of sensitivity, therefore they are filtered by first running the [CNNScoreVariants](https://gatk.broadinstitute.org/hc/en-us/articles/5358904862107-CNNScoreVariants) tool. This tool annotates each variant with a score indicating the model's prediction of the quality of each variant. To apply filters based on those scores run the [FilterVariantTranches](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches) tool. Sarek sets `--info-key CNN_1D` and keeps the GATK default tranches. See [FilterVariantTranches defaults](usage.md#filtervarianttranches-defaults) for the resources, the skip conditions and how to change the tranches.
-
-If the haplotype-called VCF files are not filtered, then Sarek should be run with at least one of the options `--dbsnp` or `--known_indels`.
+uses HaplotypeCaller in its default single-sample mode to call variants. The VCF that HaplotypeCaller emits errors on the side of sensitivity, therefore they are filtered by first running the [CNNScoreVariants](https://gatk.broadinstitute.org/hc/en-us/articles/5358904862107-CNNScoreVariants) tool. This tool annotates each variant with a score indicating the model's prediction of the quality of each variant. To apply filters based on those scores run the [FilterVariantTranches](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches) tool. FilterVariantTranches runs only when at least one of `--dbsnp`, `--known_snps` and `--known_indels` is set and uses these files as resources; otherwise `<sample>.haplotypecaller.vcf.gz` is the final, unfiltered callset. Sarek sets `--info-key CNN_1D` in `conf/modules/haplotypecaller.config`; the tranches keep their GATK defaults. Add `--skip_tools haplotypecaller_filter` to skip filtering. FilterVariantTranches does not run with `--joint_germline`.
 
 <details markdown="1">
 <summary>Output files for normal samples</summary>
@@ -721,7 +719,7 @@ In Sentieon's package DNAscope, joint germline variant calling is done by first 
 
 The output from Sentieon's Haplotyper can be controlled through the option `--sentieon_haplotyper_emit_mode` for Sarek, see [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions).
 
-Unless `haplotyper_filter` is listed under `--skip_tools` in the nextflow command, GATK's CNNScoreVariants and FilterVariantTranches (see [FilterVariantTranches defaults](usage.md#filtervarianttranches-defaults)) is applied to the unfiltered VCF-files in order to obtain filtered VCF-files.
+Unless `haplotyper_filter` is listed under `--skip_tools` in the nextflow command, GATK's CNNScoreVariants and FilterVariantTranches (see [GATK Germline Single Sample Variant Calling](#gatk-germline-single-sample-variant-calling)) is applied to the unfiltered VCF-files in order to obtain filtered VCF-files.
 
 <details markdown="1">
 <summary>Filtered VCF-files for normal samples</summary>
