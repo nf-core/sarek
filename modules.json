@@ -654,7 +654,8 @@
                     "vcftools": {
                         "branch": "master",
                         "git_sha": "094186cc8b196ebdded57d596d741611ff571cf3",
-                        "installed_by": ["modules"]
+                        "installed_by": ["modules"],
+                        "patch": "modules/nf-core/vcftools/vcftools.diff"
                     },
                     "yte": {
                         "branch": "master",
