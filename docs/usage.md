@@ -738,24 +738,18 @@ Sarek can be started at different points in the analysis by setting the paramete
 
 ## FilterVariantTranches defaults
 
-Without `--joint_germline`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are filtered in two steps. Sentieon DNAscope is not filtered by these steps. It uses the Sentieon DNAModelApply model instead.
+Without `--joint_germline`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are filtered in two steps. Sentieon DNAscope uses Sentieon DNAModelApply instead.
 First, GATK CNNScoreVariants runs the 1D model without reads and writes a score to the `CNN_1D` INFO field.
 Then GATK FilterVariantTranches filters the variants on that score.
 
-Sarek sets only the INFO key, in `conf/modules/haplotypecaller.config`:
-
-- INFO key: `--info-key CNN_1D`.
-- SNP tranche: `--snp-tranche`, not set, so the GATK 4.7.0.0 default of 99.95 applies.
-- Indel tranche: `--indel-tranche`, not set, so the GATK 4.7.0.0 default of 99.4 applies.
-- `--invalidate-previous-filters`: not set, so the GATK default of `false` applies.
-- Resources: every file given with `--dbsnp`, `--known_snps` and `--known_indels`.
-
-The defaults are listed in the [FilterVariantTranches source for GATK 4.7.0.0](https://github.com/broadinstitute/gatk/blob/4.7.0.0/src/main/java/org/broadinstitute/hellbender/tools/walkers/vqsr/FilterVariantTranches.java) and in the [FilterVariantTranches documentation](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches).
+Sarek passes `--info-key CNN_1D` and uses every file given with `--dbsnp`, `--known_snps` and `--known_indels` as a resource.
+All other arguments, including the SNP and indel tranches, keep their GATK defaults.
+The [FilterVariantTranches documentation](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches) lists these defaults.
 
 Filtering is skipped, and the unfiltered VCF is kept, in these cases:
 
 - None of `--dbsnp`, `--known_snps` and `--known_indels` is set.
-- `--joint_germline` is set. Joint germline calling filters the joint VCF with VQSR instead.
+- `--joint_germline` is set. The joint VCF is filtered with VQSR instead, see [GATK Joint Germline Variant Calling](output.md#gatk-joint-germline-variant-calling).
 - `--skip_tools haplotypecaller_filter` for GATK HaplotypeCaller.
 - `--skip_tools haplotyper_filter` for Sentieon Haplotyper.
 - `--skip_tools parabricks_haplotypecaller_filter` for Parabricks HaplotypeCaller.
@@ -1561,9 +1555,9 @@ In order to skip the GATK-based variant-filter, one may add `--skip_tools haplot
 Sarek also provides the option `sentieon_haplotyper_emit_mode` which can be used to set the [emit-mode](https://support.sentieon.com/manual/usages/general/#haplotyper-algorithm) of Sentieon's haplotyper.
 Sentieon's haplotyper can output both a vcf-file and a gvcf-file in the same run; this is achieved by setting `sentieon_haplotyper_emit_mode` to `<vcf_emit_mode>,gvcf`, where `<vcf_emit_mode>` is `variant`, `confident` or `all`.
 
-To use Sentieon's function `GVCFtyper` along with Sention's version of VQSR (`VarCal` and `ApplyVarCal`) for joint-germline genotyping, specify `sentieon_haplotyper` as one of the tools, set the option `sentieon_haplotyper_emit_mode` to `gvcf`, and add the option `joint_germline`.
+To use Sentieon's function `GVCFtyper` along with Sentieon's version of VQSR (`VarCal` and `ApplyVarCal`) for joint-germline genotyping, specify `sentieon_haplotyper` as one of the tools, set the option `sentieon_haplotyper_emit_mode` to `gvcf`, and add the option `joint_germline`.
 This can, for example, be done by adding `--tools sentieon_haplotyper --joint_germline --sentieon_haplotyper_emit_mode gvcf` to the `nextflow run` command.
-If `sentieon_dnascope` is chosen instead of `sentieon_haplotyper`, then Sention's version of VQSR is skipped, as recommended by Sentieon.
+If `sentieon_dnascope` is chosen instead of `sentieon_haplotyper`, then Sentieon's version of VQSR is skipped, as recommended by Sentieon.
 
 Sentieon's function `TNscope` can also be used by adding `--tools sentieon_tnscope` to the `nextflow run` command.
 
