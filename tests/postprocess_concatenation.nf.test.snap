@@ -7,7 +7,7 @@
                     "gawk": "5.3.0"
                 },
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_SORT": {
                     "bcftools": "1.23.1"
@@ -358,7 +358,7 @@
                 ]
             ],
             [
-                "test.bcftools.vcf.gz:md5,1f07e163767e5707fe4c9f2b7c9f9bc1",
+                "test.bcftools.vcf.gz:md5,66b18d87aa0d86e0b7b0eabe17573aff",
                 "test.freebayes.filtered.vcf.gz:md5,5775b20784424573642dab6991d85982"
             ],
             "No warnings"
