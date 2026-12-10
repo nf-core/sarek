@@ -688,7 +688,7 @@ Unless `dnascope_filter` is listed under `--skip_tools` in the nextflow command,
 
 ##### Sentieon DNAscope joint germline variant calling
 
-In Sentieon's package DNAscope, joint germline variant calling is done by first running Sentieon's DNAscope in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAscope. Sarek does not run VarCal on the DNAscope joint VCF, as recommended by Sentieon, so `joint_germline.vcf.gz` is not filtered.
+In Sentieon's package DNAscope, joint germline variant calling is done by first running Sentieon's DNAscope in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAscope. Sarek runs neither DNAModelApply nor VarCal in DNAscope joint calling, so `joint_germline.vcf.gz` is not filtered.
 
 <details markdown="1">
 <summary>Output files from joint germline variant calling</summary>
