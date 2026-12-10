@@ -31,8 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies - modules
 
-| Dependency | Old version | New version |
-| ---------- | ----------- | ----------- |
+| Dependency                    | Old version | New version |
+| ----------------------------- | ----------- | ----------- |
+| bcftools (`bcftools/mpileup`) | 1.23.1      | 1.25        |
 
 ### Dependencies - plugins
 

@@ -5,14 +5,51 @@ keywords:
   - mpileup
   - VCF
 tools:
-  - mpileup:
+  - bcftools:
       description: |
         Generates genotype likelihoods at each genomic position with coverage.
+      homepage: http://samtools.github.io/bcftools/bcftools.html
+      documentation: http://www.htslib.org/doc/bcftools.html
+      doi: 10.1093/gigascience/giab008
+      publication:
+        author: "Danecek, P., Bonfield, J. K., Liddle, J., Marshall, J., Ohan, V., Pollard, M. O., Whitwham, A., Keane, T., McCarthy, S. A., Davies, R. M. & Li, H."
+        year: 2021
+        title: "Twelve years of SAMtools and BCFtools"
+        source: "GigaScience"
+      licence:
+        - "MIT"
+      args_id: "$args"
+      identifier: biotools:bcftools
+  - call:
+      description: |
+        Calls SNPs and indels from the mpileup genotype likelihoods.
       homepage: http://samtools.github.io/bcftools/bcftools.html
       documentation: http://www.htslib.org/doc/bcftools.html
       doi: 10.1093/bioinformatics/btp352
       licence:
         - "MIT"
+      args_id: "$args2"
+      identifier: biotools:bcftools
+  - view:
+      description: |
+        Writes the final VCF/BCF output.
+      homepage: http://samtools.github.io/bcftools/bcftools.html
+      documentation: http://www.htslib.org/doc/bcftools.html
+      doi: 10.1093/bioinformatics/btp352
+      licence:
+        - "MIT"
+      args_id: "$args3"
+      identifier: biotools:bcftools
+  - reheader:
+      description: |
+        Sets the VCF sample name. By default the sample name is `meta.id`.
+        A sample option in `ext.args4` (e.g. `--samples-list <name>`) overrides it.
+      homepage: http://samtools.github.io/bcftools/bcftools.html
+      documentation: http://www.htslib.org/doc/bcftools.html
+      doi: 10.1093/bioinformatics/btp352
+      licence:
+        - "MIT"
+      args_id: "$args4"
       identifier: biotools:bcftools
 input:
   - - meta:
@@ -27,13 +64,11 @@ input:
         ontologies: []
     - intervals_mpileup:
         type: file
-        description: Input intervals file. A file (commonly '.bed') containing
-          regions to subset used by mpileup
+        description: Input intervals file. A file (commonly '.bed') containing regions to subset used by mpileup
         ontologies: []
     - intervals_call:
         type: file
-        description: Input intervals file. A file (commonly '.bed') containing
-          regions to subset used by call but need a fourth column with REF,ALT
+        description: Input intervals file. A file (commonly '.bed') containing regions to subset used by call but need a fourth column with REF,ALT
         ontologies: []
   - - meta2:
         type: map
@@ -60,10 +95,10 @@ output:
           description: |
             Groovy Map containing sample information
             e.g. [ id:'test', single_end:false ]
-      - "*vcf.gz":
+      - "*.{bcf,vcf}{,.gz}":
           type: file
           description: VCF gzipped output file
-          pattern: "*.{vcf.gz}"
+          pattern: "*.{bcf,vcf}{,.gz}"
           ontologies: []
   index:
     - - meta:
@@ -122,3 +157,27 @@ authors:
   - "@joseespinosa"
 maintainers:
   - "@joseespinosa"
+containers:
+  docker:
+    linux/arm64:
+      name: community.wave.seqera.io/library/bcftools_htslib:1.25--f8757489807f9c95
+      build_id: bd-f8757489807f9c95_9
+      scan_id: sc-6fa01fa7c518cc7b_1
+    linux/amd64:
+      name: community.wave.seqera.io/library/bcftools_htslib:1.25--130aa7603bf3bf5c
+      build_id: bd-130aa7603bf3bf5c_9
+      scan_id: sc-b06bc84035abd22b_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/bcftools_htslib:1.25--37bf17f884a2aca6
+      build_id: bd-37bf17f884a2aca6_9
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/aa/aaac198ac93d951bb9cbd8b1d83ba1c4485fa43e0cbcfa9403096fc7b88956b8/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/bcftools_htslib:1.25--4dd0f0a20494e269
+      build_id: bd-4dd0f0a20494e269_9
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/91/914b9b38bbfa22c458ceee6c578fd3d70ee1bffc33d3a064b0663ed4944e7872/data
+  conda:
+    linux/amd64:
+      lock_file: modules/nf-core/bcftools/mpileup/.conda-lock/linux_amd64-bd-130aa7603bf3bf5c_9.txt
+    linux/arm64:
+      lock_file: modules/nf-core/bcftools/mpileup/.conda-lock/linux_arm64-bd-f8757489807f9c95_9.txt

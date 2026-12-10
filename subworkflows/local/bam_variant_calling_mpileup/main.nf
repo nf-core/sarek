@@ -26,8 +26,7 @@ workflow BAM_VARIANT_CALLING_MPILEUP {
         .map { meta, cram_, _crai, intervals_, num_intervals -> [meta + [num_intervals: num_intervals], cram_, intervals_] }
 
     // per-chunk bed restricts mpileup only; intervals_call left empty
-    // bcftools reheader writes meta.id as sample name: use the read-group SM (<patient>_<sample>) like the other callers
-    cram_intervals_bcftools = cram_intervals.map { meta, cram_, intervals_ -> [meta + [id: "${meta.patient}_${meta.sample}"], cram_, intervals_, []] }
+    cram_intervals_bcftools = cram_intervals.map { meta, cram_, intervals_ -> [meta, cram_, intervals_, []] }
 
     // samtools/mpileup now expects [ meta, input, index, intervals ]; keep the crai
     cram_crai_intervals = cram.combine(intervals).map { meta, cram_, crai, intervals_, num_intervals -> [meta + [num_intervals: num_intervals], cram_, crai, intervals_] }
@@ -38,21 +37,17 @@ workflow BAM_VARIANT_CALLING_MPILEUP {
     keep_bcftools_mpileup = false
     BCFTOOLS_MPILEUP(cram_intervals_bcftools.filter { 'mpileup' in tools }, fasta_fai, keep_bcftools_mpileup)
 
-    // restore meta.id (the sample) for naming, publishing and joining downstream
-    bcftools_vcf = BCFTOOLS_MPILEUP.out.vcf.map { meta, vcf -> [meta + [id: meta.sample], vcf] }
-    bcftools_tbi = BCFTOOLS_MPILEUP.out.index.map { meta, tbi -> [meta + [id: meta.sample], tbi] }
-
     // Only run, if --tools controlfreec
     SAMTOOLS_MPILEUP(cram_crai_intervals.filter { 'controlfreec' in tools }, fasta_fai)
 
     // Figuring out if there is one or more vcf(s) from the same sample
-    vcf_mpileup = bcftools_vcf.branch { meta, _vcf ->
+    vcf_mpileup = BCFTOOLS_MPILEUP.out.vcf.branch { meta, _vcf ->
         intervals: meta.num_intervals > 1
         no_intervals: meta.num_intervals <= 1
     }
 
     // Figuring out if there is one or more tbi(s) from the same sample
-    tbi_mpileup = bcftools_tbi.branch { meta, _tbi ->
+    tbi_mpileup = BCFTOOLS_MPILEUP.out.index.branch { meta, _tbi ->
         intervals: meta.num_intervals > 1
         no_intervals: meta.num_intervals <= 1
     }
