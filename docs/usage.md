@@ -252,7 +252,7 @@ Differences to the CPU equivalents:
 - Each Parabricks caller runs once per sample (or tumor/normal pair) on the combined intervals BED, instead of being scattered per [interval group](#intervals-for-base-quality-score-recalibration-and-variantcalling).
 - Parabricks DeepVariant only outputs a VCF, no gVCF.
 - Parabricks HaplotypeCaller supports joint germline calling with `--joint_germline`. Parabricks produces a gVCF per sample on the GPU. The joint genotyping and VQSR steps then run on the CPU with GATK's GenomicsDBImport, GenotypeGVCFs, VariantRecalibrator and ApplyVQSR, as for GATK's HaplotypeCaller. Intervals are required, so `--no_intervals` cannot be used.
-- Without `--joint_germline`, Parabricks HaplotypeCaller VCFs are filtered with GATK's CNNScoreVariants and FilterVariantTranches. Add `--skip_tools parabricks_haplotypecaller_filter` to skip this.
+- Without `--joint_germline`, Parabricks HaplotypeCaller VCFs are filtered with GATK's CNNScoreVariants and FilterVariantTranches, see [GATK Germline Single Sample Variant Calling](output.md#gatk-germline-single-sample-variant-calling). Add `--skip_tools parabricks_haplotypecaller_filter` to skip this.
 - `pbrun haplotypecaller` cannot take `--dbsnp`. When `--dbsnp` is set, rsIDs are added to single-sample VCFs with `pbrun dbsnp`.
 - `--gatk_pcr_indel_model` is passed to Parabricks HaplotypeCaller. Parabricks only accepts a subset of GATK HaplotypeCaller options, see the [Parabricks HaplotypeCaller documentation](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_haplotypecaller.html).
 
@@ -1543,13 +1543,13 @@ Sentieon's dnascope can output both a vcf-file and a gvcf-file in the same run; 
 Sentieon's function `Haplotyper` is used in much the same way as `DNAscope`.
 To use Sentieon's function `Haplotyper`, specify `sentieon_haplotyper` as one of the tools.
 This can, for example, be done by adding `--tools sentieon_haplotyper` to the `nextflow run` command.
-In order to skip the GATK-based variant-filter, one may add `--skip_tools haplotyper_filter` to the `nextflow run` command.
+In order to skip the GATK-based variant-filter, one may add `--skip_tools haplotyper_filter` to the `nextflow run` command, see [GATK Germline Single Sample Variant Calling](output.md#gatk-germline-single-sample-variant-calling).
 Sarek also provides the option `sentieon_haplotyper_emit_mode` which can be used to set the [emit-mode](https://support.sentieon.com/manual/usages/general/#haplotyper-algorithm) of Sentieon's haplotyper.
 Sentieon's haplotyper can output both a vcf-file and a gvcf-file in the same run; this is achieved by setting `sentieon_haplotyper_emit_mode` to `<vcf_emit_mode>,gvcf`, where `<vcf_emit_mode>` is `variant`, `confident` or `all`.
 
-To use Sentieon's function `GVCFtyper` along with Sention's version of VQSR (`VarCal` and `ApplyVarCal`) for joint-germline genotyping, specify `sentieon_haplotyper` as one of the tools, set the option `sentieon_haplotyper_emit_mode` to `gvcf`, and add the option `joint_germline`.
+To use Sentieon's function `GVCFtyper` along with Sentieon's version of VQSR (`VarCal` and `ApplyVarCal`) for joint-germline genotyping, specify `sentieon_haplotyper` as one of the tools, set the option `sentieon_haplotyper_emit_mode` to `gvcf`, and add the option `joint_germline`.
 This can, for example, be done by adding `--tools sentieon_haplotyper --joint_germline --sentieon_haplotyper_emit_mode gvcf` to the `nextflow run` command.
-If `sentieon_dnascope` is chosen instead of `sentieon_haplotyper`, then Sention's version of VQSR is skipped, as recommended by Sentieon.
+If `sentieon_dnascope` is chosen instead of `sentieon_haplotyper`, then Sentieon's version of VQSR is skipped, as recommended by Sentieon.
 
 Sentieon's function `TNscope` can also be used by adding `--tools sentieon_tnscope` to the `nextflow run` command.
 

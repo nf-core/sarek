@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - [#2411](https://github.com/nf-core/sarek/pull/2411) - Pass `tools` and `skip_tools` into `PIPELINE_INITIALISATION` and `FASTQ_PREPROCESS_GATK` via `take:` instead of reading `params` directly
+- [#2434](https://github.com/nf-core/sarek/pull/2434) - Document the FilterVariantTranches settings and correct the joint germline calling output docs ([#1946](https://github.com/nf-core/sarek/issues/1946))
 
 ### Fixed
 
