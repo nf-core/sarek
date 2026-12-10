@@ -15,6 +15,7 @@ nextflow_pipeline {
                 tools: 'freebayes,strelka'
             ],
             include_freebayes_unfiltered: true,
+            concat_sources: 2, // freebayes and strelka
             ignoreFiles: '**/{testN.germline,testT.germline,*freebayes}.vcf{,.gz}',
             no_conda: true
         ],
@@ -27,6 +28,7 @@ nextflow_pipeline {
             ],
             include_freebayes_unfiltered: true,
             vcf_sample_check: true,
+            concat_sources: 2, // freebayes and bcftools
             snapshot_ignore: 'Cannot extract flowcell ID', // timing dependent
             ignoreFiles: '**/{test.germline,*freebayes}.vcf{,.gz}',
             no_conda: true

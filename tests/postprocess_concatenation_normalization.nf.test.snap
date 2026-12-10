@@ -1,7 +1,7 @@
 {
     "-profile test --filter_vcfs --normalize_vcfs --concatenate_vcfs --tools freebayes,strelka": {
         "content": [
-            73,
+            69,
             {
                 "ADD_INFO_TO_VCF": {
                     "gawk": "5.3.0"
@@ -341,7 +341,7 @@
     },
     "-profile test --normalize_vcfs --concatenate_vcfs --tools freebayes,strelka": {
         "content": [
-            69,
+            65,
             {
                 "ADD_INFO_TO_VCF": {
                     "gawk": "5.3.0"
