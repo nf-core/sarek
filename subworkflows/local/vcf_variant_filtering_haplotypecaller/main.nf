@@ -57,7 +57,7 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
 def hasSnpOrIndel(vcf) {
     return new java.util.zip.GZIPInputStream(vcf.newInputStream()).newReader().withCloseable { reader ->
         reader.lines().anyMatch { line ->
-            if (line.startsWith('#')) {
+            if (line.startsWith('#') || line.isBlank()) {
                 return false
             }
             def fields = line.split('\t', 6)

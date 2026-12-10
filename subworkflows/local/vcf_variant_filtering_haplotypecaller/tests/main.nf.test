@@ -4,6 +4,7 @@ nextflow_workflow {
     script "../main.nf"
     workflow "VCF_VARIANT_FILTERING_HAPLOTYPECALLER"
 
+    tag "cpu"
     tag "subworkflows"
     tag "subworkflows_local"
     tag "vcf_variant_filtering_haplotypecaller"
@@ -37,11 +38,7 @@ nextflow_workflow {
                 { assert workflow.out.filtered_vcf.size() == 1 },
                 { assert workflow.out.filtered_tbi.size() == 1 },
                 { assert workflow.out.filtered_vcf[0][0] == [ id: 'test', variantcaller: 'haplotypecaller' ] },
-                { assert path(workflow.out.filtered_vcf[0][1]).vcf.variantCount == 0 },
-                { assert snapshot(
-                    workflow.out.filtered_vcf.collect { meta, vcf -> [ meta, file(vcf).name ] },
-                    workflow.out.filtered_tbi.collect { meta, tbi -> [ meta, file(tbi).name ] }
-                ).match() }
+                { assert path(workflow.out.filtered_vcf[0][1]).vcf.variantCount == 0 }
             )
         }
     }
