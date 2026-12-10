@@ -55,17 +55,22 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
 
 // Mirrors htsjdk SNP/INDEL typing so the skip matches what FilterVariantTranches counts
 def hasSnpOrIndel(vcf) {
-    return new java.util.zip.GZIPInputStream(vcf.newInputStream()).newReader().withCloseable { reader ->
-        reader.lines().anyMatch { line ->
-            if (line.startsWith('#') || line.isBlank()) {
-                return false
+    return vcf.withInputStream { raw ->
+        def buffered = new BufferedInputStream(raw)
+        // GZIPInputStream only reads the next BGZF block if available() > 0, which S3 streams often report as 0
+        def all_blocks = [ read: { -> buffered.read() }, available: { -> 1 } ] as InputStream
+        new java.util.zip.GZIPInputStream(all_blocks).newReader().withCloseable { reader ->
+            reader.lines().anyMatch { line ->
+                if (line.startsWith('#') || line.isBlank()) {
+                    return false
+                }
+                def fields = line.split('\t', 6)
+                def ref    = fields[3]
+                def types  = fields[4].tokenize(',').findAll { alt -> alt != '*' && alt != '.' }.collect { alt ->
+                    alt.startsWith('<') || alt.contains('[') || alt.contains(']') ? 'SYMBOLIC' : alt.length() != ref.length() ? 'INDEL' : alt.length() == 1 ? 'SNP' : 'MNP'
+                }.unique()
+                return types == ['SNP'] || types == ['INDEL']
             }
-            def fields = line.split('\t', 6)
-            def ref    = fields[3]
-            def types  = fields[4].tokenize(',').findAll { alt -> alt != '*' && alt != '.' }.collect { alt ->
-                alt.startsWith('<') || alt.contains('[') || alt.contains(']') ? 'SYMBOLIC' : alt.length() != ref.length() ? 'INDEL' : alt.length() == 1 ? 'SNP' : 'MNP'
-            }.unique()
-            return types == ['SNP'] || types == ['INDEL']
         }
     }
 }
