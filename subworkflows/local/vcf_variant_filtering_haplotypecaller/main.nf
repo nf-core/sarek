@@ -22,7 +22,7 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
     known_sites     = known_sites_indels.concat(known_sites_snps).flatten().unique().collect()
     known_sites_tbi = known_sites_indels_tbi.concat(known_sites_snps_tbi).flatten().unique().collect()
 
-    // FilterVariantTranches (GATK 4.6.1.0, afterFirstPass) fails when no SNP or indel record carries the CNN score, so such VCFs skip both steps (#1146)
+    // FilterVariantTranches fails when no SNP or indel record carries a CNN score
     vcf_branch = vcf.branch { _meta, vcf_, _tbi ->
         filter: hasSnpOrIndel(vcf_)
         skip: true
@@ -53,8 +53,7 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
 
 }
 
-// True when the bgzipped VCF has a record that htsjdk types as SNP or INDEL (VariantContext.determinePolymorphicType).
-// Reading stops at the first such record. Spanning deletions (*) are ignored, so a doubtful record keeps the VCF on the filtering path.
+// Mirrors htsjdk SNP/INDEL typing so the skip matches what FilterVariantTranches counts
 def hasSnpOrIndel(vcf) {
     return new java.util.zip.GZIPInputStream(vcf.newInputStream()).newReader().withCloseable { reader ->
         reader.lines().anyMatch { line ->

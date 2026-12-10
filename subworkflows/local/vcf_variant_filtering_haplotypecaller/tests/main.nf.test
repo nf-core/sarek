@@ -8,13 +8,11 @@ nextflow_workflow {
     tag "subworkflows_local"
     tag "vcf_variant_filtering_haplotypecaller"
 
-    // Regression test for https://github.com/nf-core/sarek/issues/1146
     test("VCF_VARIANT_FILTERING_HAPLOTYPECALLER - VCF without records skips filtering") {
 
         when {
             workflow {
                 """
-                // no_records.vcf.gz: header of test2_haplotc.vcf.gz from nf-core/test-datasets, no records, contig renamed to the chr22 test genome
                 input[0] = channel.of([
                     [ id: 'test', num_intervals: 1, variantcaller: 'haplotypecaller' ],
                     file("${moduleDir}/tests/no_records.vcf.gz", checkIfExists: true),
