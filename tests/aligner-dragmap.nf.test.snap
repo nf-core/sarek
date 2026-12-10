@@ -57,9 +57,7 @@
             "No BAM files",
             "No CRAM files",
             "No VCF files",
-            [
-                "WARN: DragMap was specified as aligner. Base recalibration is not contained in --skip_tools. It is recommended to skip baserecalibration when using DragMap"
-            ]
+            "No warnings"
         ],
         "timestamp": "2026-10-01T19:44:12.529264",
         "meta": {
@@ -194,7 +192,6 @@
                 "reference/intervals/genome.stub.bed.gz"
             ],
             [
-                "WARN: DragMap was specified as aligner. Base recalibration is not contained in --skip_tools. It is recommended to skip baserecalibration when using DragMap",
                 "WARN: nf-core pipelines do not accept positional arguments. The positional argument `true` has been detected."
             ]
         ],

@@ -302,10 +302,6 @@ workflow SAMPLESHEET_TO_CHANNEL {
         error("Intervals file must end with .bed, .list, or .interval_list")
     }
 
-    if (step == 'mapping' && aligner.contains("dragmap") && !("baserecalibrator" in skip_tools)) {
-        log.warn("DragMap was specified as aligner. Base recalibration is not contained in --skip_tools. It is recommended to skip baserecalibration when using DragMap\nhttps://gatk.broadinstitute.org/hc/en-us/articles/4407897446939--How-to-Run-germline-single-sample-short-variant-discovery-in-DRAGEN-mode")
-    }
-
     if (step == 'mapping' && (aligner.contains("parabricks") || aligner.contains("sentieon-bwamem")) && umi_read_structure) {
         error("${aligner} is currently not compatible with FGBio UMI handling. Please choose a different aligner.")
     }
