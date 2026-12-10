@@ -24,13 +24,13 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
 
     // FilterVariantTranches fails when no SNP or indel record carries a CNN score
     vcf_branch = vcf.branch { _meta, vcf_, _tbi ->
-        filter: hasSnpOrIndel(vcf_)
+        to_filter: hasSnpOrIndel(vcf_)
         skip: true
     }
     vcf_branch.skip.subscribe { meta, _vcf, _tbi -> log.warn("${meta.id} (${meta.variantcaller}): VCF has no SNP or indel records, skipping CNNScoreVariants and FilterVariantTranches") }
 
     // Don't scatter/gather by intervals, because especially for small regions (targeted or WGS), it easily fails with 0 SNPS in region
-    cnn_in = vcf_branch.filter.combine(intervals_bed_combined).map{ meta, vcf_, tbi, intervals -> [ meta, vcf_, tbi, [], intervals ] }
+    cnn_in = vcf_branch.to_filter.combine(intervals_bed_combined).map{ meta, vcf_, tbi, intervals -> [ meta, vcf_, tbi, [], intervals ] }
 
     CNNSCOREVARIANTS(cnn_in, fasta_, fasta_fai_, dict_, [], [])
 
