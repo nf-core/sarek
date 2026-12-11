@@ -1,0 +1,32 @@
+nextflow_function {
+
+    name "Test Function hasSnpOrIndel"
+    script "../main.nf"
+    function "hasSnpOrIndel"
+
+    tag "cpu"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "vcf_variant_filtering_haplotypecaller"
+
+    test("hasSnpOrIndel - SNP in the second gzip member of a stream that reports available() == 0") {
+
+        when {
+            function {
+                """
+                def gzipMember = { text -> def bytes = new ByteArrayOutputStream(); def gz = new java.util.zip.GZIPOutputStream(bytes); gz.write(text.bytes); gz.close(); bytes.toByteArray() }
+                def members = [ gzipMember('##fileformat=VCFv4.2\\n#CHROM\\tPOS\\tID\\tREF\\tALT\\tQUAL\\tFILTER\\tINFO\\n'), gzipMember('chr1\\t100\\t.\\tA\\tG\\t50\\tPASS\\t.\\n') ]
+                // each read stops at a gzip member end, then available() is 0, as remote streams can
+                input[0] = [ withInputStream: { action -> action.call(new SequenceInputStream(Collections.enumeration(members.collect { m -> new ByteArrayInputStream(m) }))) } ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == true }
+            )
+        }
+    }
+}
