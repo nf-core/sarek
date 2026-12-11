@@ -17,19 +17,6 @@ nextflow_pipeline {
             include_freebayes_unfiltered: true,
             ignoreFiles: '**/{testN.germline,testT.germline,*freebayes}.vcf{,.gz}',
             no_conda: true
-        ],
-        [
-            name: "-profile test --concatenate_vcfs --tools deepvariant,freebayes,haplotypecaller,mpileup,strelka (FASTQ start)",
-            params: [
-                concatenate_vcfs: true,
-                tools: 'deepvariant,freebayes,haplotypecaller,mpileup,strelka',
-                skip_tools: 'haplotypecaller_filter'
-            ],
-            include_freebayes_unfiltered: true,
-            vcf_sample_check: true,
-            snapshot_ignore: 'Cannot extract flowcell ID', // timing dependent
-            ignoreFiles: '**/{test.germline,*freebayes}.vcf{,.gz}',
-            no_conda: true
         ]
     ]
 

@@ -4,7 +4,7 @@
             95,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_SORT": {
                     "bcftools": "1.23.1"
@@ -628,7 +628,7 @@
                 ]
             ],
             [
-                "test.bcftools.vcf.gz:md5,f627b06200401f34e124810ec89fde7c",
+                "test.bcftools.vcf.gz:md5,1b9d36bf9255796f300e17aad2dffaec",
                 "test.cnvcall.vcf:md5,fa78210d08001ce5cecb67d8d1f1c9a0",
                 "test2_vs_test.cnvcall.vcf:md5,b65c037ec53243a3038b6c2e9c4a1b4b",
                 "test.deepvariant.g.vcf.gz:md5,3799a0388658bd57fee677dd848dee05",
@@ -647,18 +647,21 @@
                 "WARN: FASTQ file(/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/fastq/test_1.fastq.gz): Cannot extract flowcell ID from @normal#21#998579#1/1"
             ]
         ],
-        "timestamp": "2026-11-03T08:06:42.10821455",
+        "timestamp": "2026-12-11T14:51:45.336758634",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     },
-    "-profile test --input tests/csv/3.0/fastq_single.csv --tools cnvkit,deepvariant,freebayes,mpileup,strelka,tiddit": {
+    "-profile test --input tests/csv/3.0/fastq_single.csv --tools cnvkit,deepvariant,freebayes,mpileup,strelka,tiddit --concatenate_vcfs": {
         "content": [
-            54,
+            74,
             {
+                "ADD_INFO_TO_VCF": {
+                    "gawk": "5.3.0"
+                },
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_SORT": {
                     "bcftools": "1.23.1"
@@ -721,6 +724,12 @@
                     "gatk4": "4.7.0.0",
                     "samtools": "1.24"
                 },
+                "GERMLINE_VCFS_CONCAT": {
+                    "bcftools": "1.23.1"
+                },
+                "GERMLINE_VCFS_CONCAT_SORT": {
+                    "bcftools": "1.23.1"
+                },
                 "MOSDEPTH": {
                     "gzip": "1.14",
                     "mosdepth": "0.3.14"
@@ -740,6 +749,10 @@
                     "xz": "5.8.3"
                 },
                 "TABIX_BGZIP_TIDDIT_SV": {
+                    "htslib": "1.24",
+                    "xz": "5.8.3"
+                },
+                "TABIX_EXT_VCF": {
                     "htslib": "1.24",
                     "xz": "5.8.3"
                 },
@@ -1040,6 +1053,10 @@
                 "variant_calling/cnvkit/test/test.genemetrics.tsv",
                 "variant_calling/cnvkit/test/test.germline.call.cns",
                 "variant_calling/cnvkit/test/test.targetcoverage.cnn",
+                "variant_calling/concat",
+                "variant_calling/concat/test",
+                "variant_calling/concat/test/test.germline.vcf.gz",
+                "variant_calling/concat/test/test.germline.vcf.gz.tbi",
                 "variant_calling/deepvariant",
                 "variant_calling/deepvariant/test",
                 "variant_calling/deepvariant/test/test.deepvariant.g.vcf.gz",
@@ -1135,8 +1152,13 @@
                     "VcfFile [chromosomes=[chr22], sampleCount=1, variantCount=738, phased=false, phasedAutodetect=false]"
                 ]
             ],
+            {
+                "test": [
+                    "test_test"
+                ]
+            },
             [
-                "test.bcftools.vcf.gz:md5,f627b06200401f34e124810ec89fde7c",
+                "test.bcftools.vcf.gz:md5,1b9d36bf9255796f300e17aad2dffaec",
                 "test.cnvcall.vcf:md5,ad603307280549c2053c2e3b57141c0a",
                 "test.deepvariant.g.vcf.gz:md5,3799a0388658bd57fee677dd848dee05",
                 "test.deepvariant.vcf.gz:md5,e2f95a96dd1267c3c6677f359030fd71",
@@ -1149,10 +1171,10 @@
                 "WARN: FASTQ file(/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/fastq/test_1.fastq.gz): Cannot extract flowcell ID from @normal#21#998579#1/1"
             ]
         ],
-        "timestamp": "2026-11-03T08:05:33.278115555",
+        "timestamp": "2026-12-11T14:55:01.592989652",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     },
     "-profile test --input tests/csv/3.0/fastq_tumor_only.csv --tools cnvkit,freebayes,mpileup,mutect2,tiddit": {
@@ -1160,7 +1182,7 @@
             48,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_SORT": {
                     "bcftools": "1.23.1"
@@ -1604,7 +1626,7 @@
                 "test2.recal.cram:md5,f4205ab086600ba2927e1468dc732976"
             ],
             [
-                "test2.bcftools.vcf.gz:md5,43478c30492f2a1caab22047cf1ad632",
+                "test2.bcftools.vcf.gz:md5,21c31511f023386c12445279b347162e",
                 "test2.freebayes.filtered.vcf.gz:md5,8461ef8ccf651775bde7c29d0e563474",
                 "test2.mutect2.filtered.vcf.gz:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "test2.mutect2.vcf.gz:md5,d41d8cd98f00b204e9800998ecf8427e",
@@ -1615,10 +1637,10 @@
                 "WARN: No Panel-of-normal was specified for Mutect2."
             ]
         ],
-        "timestamp": "2026-11-03T08:04:50.714624193",
+        "timestamp": "2026-12-11T14:48:03.201757045",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     }
 }
