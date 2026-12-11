@@ -4,7 +4,7 @@
             12,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_STATS": {
                     "bcftools": "1.23.1"
@@ -182,14 +182,14 @@
             "No BAM files",
             "No CRAM files",
             [
-                "sample2.bcftools.vcf.gz:md5,439c858d3b61aa738252353e2fd04225"
+                "sample2.bcftools.vcf.gz:md5,301a227d176e01c865ddd70c2c94f067"
             ],
             "No warnings"
         ],
-        "timestamp": "2026-10-30T09:29:56.686011274",
+        "timestamp": "2026-12-11T13:00:32.245701195",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     },
     "-profile test --tools mpileup --input recalibrated_germline.csv --no_intervals": {
@@ -197,7 +197,7 @@
             9,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_STATS": {
                     "bcftools": "1.23.1"
@@ -368,14 +368,14 @@
             "No BAM files",
             "No CRAM files",
             [
-                "sample1.bcftools.vcf.gz:md5,83ab8ae7c467336e1ee7f672bbb037ad"
+                "sample1.bcftools.vcf.gz:md5,c1444556fa135f3a1654b5e1a53b1b5e"
             ],
             "No warnings"
         ],
-        "timestamp": "2026-07-27T10:28:38.96226408",
+        "timestamp": "2026-12-11T12:59:19.564058181",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     },
     "-profile test --tools mpileup --input recalibrated_tumoronly.csv --no_intervals": {
@@ -383,7 +383,7 @@
             9,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_STATS": {
                     "bcftools": "1.23.1"
@@ -554,14 +554,14 @@
             "No BAM files",
             "No CRAM files",
             [
-                "sample2.bcftools.vcf.gz:md5,bb006620fd9b7eaf5104d64f34290901"
+                "sample2.bcftools.vcf.gz:md5,9bb33dbe6d2e2884d5abbcac7126b5a9"
             ],
             "No warnings"
         ],
-        "timestamp": "2026-07-27T10:33:54.21084607",
+        "timestamp": "2026-12-11T13:01:40.394908887",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     },
     "-profile test --tools mpileup --input recalibrated_germline.csv --nucleotides_per_second 20": {
@@ -569,7 +569,7 @@
             16,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_STATS": {
                     "bcftools": "1.23.1"
@@ -754,14 +754,14 @@
             "No BAM files",
             "No CRAM files",
             [
-                "sample1.bcftools.vcf.gz:md5,7616cccabf8ff2428a5a78417b27771"
+                "sample1.bcftools.vcf.gz:md5,eada42d8348d9fee71c8b410bf1393f8"
             ],
             "No warnings"
         ],
-        "timestamp": "2026-10-30T09:26:57.683981628",
+        "timestamp": "2026-12-11T12:58:08.927248494",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     },
     "-profile test --tools mpileup --input recalibrated_germline.csv": {
@@ -769,7 +769,7 @@
             12,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_STATS": {
                     "bcftools": "1.23.1"
@@ -947,14 +947,14 @@
             "No BAM files",
             "No CRAM files",
             [
-                "sample1.bcftools.vcf.gz:md5,c55cf36bc05b6a7b4a98bb3ba925fc0a"
+                "sample1.bcftools.vcf.gz:md5,ff4dade04e6193a3acb9ee0a2988714d"
             ],
             "No warnings"
         ],
-        "timestamp": "2026-10-30T09:25:32.72709669",
+        "timestamp": "2026-12-11T12:56:35.59393823",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     }
 }

@@ -27,14 +27,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2412](https://github.com/nf-core/sarek/pull/2412) - `--tools` and `--skip_tools` are now case-insensitive (e.g. `--tools DeepVariant,Strelka`), based on [#1188](https://github.com/nf-core/sarek/pull/1188) by [@adamrtalbot](https://github.com/adamrtalbot)
 - [#2416](https://github.com/nf-core/sarek/pull/2416) - Without `--dbsnp`, `--known_indels` or `--known_snps`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are passed on unfiltered instead of being dropped from annotation and QC
 - [#2417](https://github.com/nf-core/sarek/pull/2417) - `--tools sentieon_dnascope,sentieon_haplotyper --joint_germline` no longer fails at start-up, and the two joint VCFs are published to their own caller's folder instead of overwriting each other in `sentieon_dnascope`
+- [#2436](https://github.com/nf-core/sarek/pull/2436) - bcftools mpileup and DeepVariant VCFs now carry the `<patient>_<sample>` sample name like the other germline callers, so `--concatenate_vcfs` no longer fails with `Different sample names` ([#1528](https://github.com/nf-core/sarek/issues/1528))
 - [#2439](https://github.com/nf-core/sarek/pull/2439) - `--tools` and `--skip_tools` values are no longer marked invalid in Seqera Platform launch forms
 
 ### Removed
 
 ### Dependencies - modules
 
-| Dependency | Old version | New version |
-| ---------- | ----------- | ----------- |
+| Dependency                    | Old version | New version |
+| ----------------------------- | ----------- | ----------- |
+| bcftools (`bcftools/mpileup`) | 1.23.1      | 1.25        |
 
 ### Dependencies - plugins
 
