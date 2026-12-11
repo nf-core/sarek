@@ -83,6 +83,13 @@ class UTILS {
                 assert sample_cols('bcftools') && sample_cols('bcftools') == sample_cols('freebayes')
                 assertion.add(sample_cols('bcftools'))
             }
+            if (scenario.concat_sources) {
+                // Each concatenated germline VCF must hold the records of every caller, named by INFO SOURCE (#2200)
+                def concat_vcfs = getAllFilesFromPath(outdir, include: ['**/concat/**/*.germline.vcf.gz'])
+                def sources = concat_vcfs.collect { file -> [ file.tokenize('/').last(), path(absolutePath(file)).vcf.variants.collect { it.getAttributeAsString('SOURCE', '') }.unique().sort() ] }
+                assert concat_vcfs && sources.every { it[1].size() == scenario.concat_sources }
+                assertion.add(sources)
+            }
             if (scenario.no_vcf_md5sum) {
                 // Will print the summary instead of the md5sum for vcf files
                 assertion.add(vcf_files.isEmpty() ? 'No VCF files' : vcf_files.collect { file -> [ file.tokenize('/').last(), path(absolutePath(file)).vcf.summary ] })

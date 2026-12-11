@@ -1,13 +1,13 @@
 {
     "-profile test --concatenate_vcfs --tools freebayes,mpileup (FASTQ start)": {
         "content": [
-            35,
+            33,
             {
                 "ADD_INFO_TO_VCF": {
                     "gawk": "5.3.0"
                 },
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BCFTOOLS_SORT": {
                     "bcftools": "1.23.1"
@@ -349,12 +349,21 @@
                 "test_test"
             ],
             [
-                "test.bcftools.vcf.gz:md5,1f07e163767e5707fe4c9f2b7c9f9bc1",
+                [
+                    "test.germline.vcf.gz",
+                    [
+                        "test.bcftools.vcf.gz",
+                        "test.freebayes.filtered.vcf.gz"
+                    ]
+                ]
+            ],
+            [
+                "test.bcftools.vcf.gz:md5,66b18d87aa0d86e0b7b0eabe17573aff",
                 "test.freebayes.filtered.vcf.gz:md5,5775b20784424573642dab6991d85982"
             ],
             "No warnings"
         ],
-        "timestamp": "2026-12-03T20:32:44.355808849",
+        "timestamp": "2026-12-10T22:17:53.580341605",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"
@@ -362,7 +371,7 @@
     },
     "-profile test --concatenate_vcfs --tools freebayes,strelka": {
         "content": [
-            53,
+            49,
             {
                 "ADD_INFO_TO_VCF": {
                     "gawk": "5.3.0"
@@ -650,6 +659,22 @@
                 ]
             ],
             [
+                [
+                    "testN.germline.vcf.gz",
+                    [
+                        "testN.freebayes.filtered.vcf.gz",
+                        "testN.strelka.variants.vcf.gz"
+                    ]
+                ],
+                [
+                    "testT.germline.vcf.gz",
+                    [
+                        "testT.freebayes.filtered.vcf.gz",
+                        "testT.strelka.variants.vcf.gz"
+                    ]
+                ]
+            ],
+            [
                 "testN.freebayes.filtered.vcf.gz:md5,7a08d55c866e45d635cf378825ddba74",
                 "testT.freebayes.filtered.vcf.gz:md5,dc1b49ffa2401b2a5193a0527bf8cd0a",
                 "testN.strelka.genome.vcf.gz:md5,325ea84ccf1ec1cf7a6c5c4aae1c0d1",
@@ -659,10 +684,10 @@
             ],
             "No warnings"
         ],
-        "timestamp": "2026-10-01T21:02:09.62694576",
+        "timestamp": "2026-12-10T22:14:52.771160009",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.7"
         }
     }
 }
