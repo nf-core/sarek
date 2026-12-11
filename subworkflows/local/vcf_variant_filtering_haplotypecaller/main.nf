@@ -37,10 +37,10 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
 
     // remove no longer necessary field: num_intervals
     filtered_vcf = vcf_and_filtered
-        .map{ meta, vcf_, _tbi, filtered -> [ meta - meta.subMap('num_intervals'), filtered != null ? filtered : vcf_ ] }
+        .map{ meta, vcf_, _tbi, filtered -> [ meta - meta.subMap('num_intervals'), filtered ?: vcf_ ] }
 
     filtered_tbi = vcf.join(FILTERVARIANTTRANCHES.out.tbi, failOnDuplicate: true, remainder: true)
-        .map{ meta, _vcf, tbi, filtered -> [ meta - meta.subMap('num_intervals'), filtered != null ? filtered : tbi ] }
+        .map{ meta, _vcf, tbi, filtered -> [ meta - meta.subMap('num_intervals'), filtered ?: tbi ] }
 
 
     emit:
