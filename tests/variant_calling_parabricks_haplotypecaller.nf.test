@@ -44,19 +44,6 @@ nextflow_pipeline {
             no_conda: true
         ],
         [
-            name: "-profile test --tools parabricks_haplotypecaller --dbsnp null -stub",
-            params: [
-                intervals: modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.multi_intervals.bed',
-                input: "${projectDir}/tests/csv/3.0/mapped_single_bam.csv",
-                tools: "parabricks_haplotypecaller",
-                step: "variant_calling",
-                dbsnp: null,
-                dbsnp_tbi: null
-            ],
-            stub: true,
-            no_conda: true
-        ],
-        [
             name: "-profile test --tools parabricks_haplotypecaller --dbsnp null --known_indels null --known_snps null -stub",
             params: [
                 intervals: modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.multi_intervals.bed',
