@@ -29,13 +29,18 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
 
     FILTERVARIANTTRANCHES(CNNSCOREVARIANTS.out.vcf.join(CNNSCOREVARIANTS.out.tbi, failOnDuplicate: true, failOnMismatch: true).combine(intervals_bed_combined), known_sites, known_sites_tbi, fasta_, fasta_fai_, dict_)
 
-    filtered_vcf = FILTERVARIANTTRANCHES.out.vcf
-        // remove no longer necessary field: num_intervals
-        .map{ meta, vcf_ -> [ meta - meta.subMap('num_intervals'), vcf_ ] }
+    // FilterVariantTranches writes nothing when it cannot filter, pass on the caller VCF
+    vcf_and_filtered = vcf.join(FILTERVARIANTTRANCHES.out.vcf, failOnDuplicate: true, remainder: true)
+    vcf_and_filtered
+        .filter { _meta, _vcf, _tbi, filtered -> filtered == null }
+        .subscribe { meta, _vcf, _tbi, _filtered -> log.warn("${meta.id} (${meta.variantcaller}): FilterVariantTranches cannot filter this VCF, passing on the unfiltered VCF") }
 
-    filtered_tbi = FILTERVARIANTTRANCHES.out.tbi
-        // remove no longer necessary field: num_intervals
-        .map{ meta, tbi -> [ meta - meta.subMap('num_intervals'), tbi ] }
+    // remove no longer necessary field: num_intervals
+    filtered_vcf = vcf_and_filtered
+        .map{ meta, vcf_, _tbi, filtered -> [ meta - meta.subMap('num_intervals'), filtered ?: vcf_ ] }
+
+    filtered_tbi = vcf.join(FILTERVARIANTTRANCHES.out.tbi, failOnDuplicate: true, remainder: true)
+        .map{ meta, _vcf, tbi, filtered -> [ meta - meta.subMap('num_intervals'), filtered ?: tbi ] }
 
 
     emit:
