@@ -482,7 +482,7 @@
                     "gawk": "5.3.0"
                 },
                 "FASTQC": {
-                    "fastqc": "0.12.1"
+                    "fastqc": "0.13.0"
                 },
                 "GATK4_APPLYBQSR": {
                     "gatk4": "4.7.0.0",
@@ -676,11 +676,10 @@
             ],
             [
                 "WARN: FASTQ file /nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/fastq/test_1.fastq.gz: no Illumina read header on its first line, @normal#21#998579#1/1",
-                "WARN: fastqHeader() is beta: its arguments and output may change in a minor release",
                 "WARN: nf-core pipelines do not accept positional arguments. The positional argument `true` has been detected."
             ]
         ],
-        "timestamp": "2026-12-14T16:29:52.620921507",
+        "timestamp": "2026-12-14T16:45:31.692629885",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.0"
