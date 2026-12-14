@@ -62,4 +62,120 @@ nextflow_workflow {
             assert snapshot(workflow.out).match()
         }
     }
+
+    test("Should fail when dragmap is used with umi_read_structure") {
+        tag "cpu_conda"
+        tag "failure"
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of([
+                    ['patient':'test', 'sample':'test',
+                    'sex':'XX', 'status':0, 'lane':'test_L1'],
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/fastq/test_1.fastq.gz', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/fastq/test_2.fastq.gz', checkIfExists: true),
+                    [], [], [], [], [], [], [], [], [], []
+                ])
+                input[1] = 'dragmap' // aligner
+                input[2] = [] // ascat_alleles
+                input[3] = [] // ascat_loci
+                input[4] = [] // ascat_loci_gc
+                input[5] = [] // ascat_loci_rt
+                input[6] = [] // bcftools_annotations
+                input[7] = [] // bcftools_annotations_tbi
+                input[8] = [] // bcftools_header_lines
+                input[9] = false // build_only_index
+                input[10] = false // cf_omit_sex
+                input[11] = [] // contamination_resource
+                input[12] = [] // dbsnp
+                input[13] = [] // fasta
+                input[14] = [] // germline_resource
+                input[15] = [] // intervals
+                input[16] = false // joint_germline
+                input[17] = false // joint_mutect2
+                input[18] = [] // known_indels
+                input[19] = [] // known_snps
+                input[20] = false // no_intervals
+                input[21] = [] // pon
+                input[22] = 'variant' // sentieon_dnascope_emit_mode
+                input[23] = 'variant' // sentieon_haplotyper_emit_mode
+                input[24] = '' // seq_center
+                input[25] = 'ILLUMINA' // seq_platform
+                input[26] = ['baserecalibrator'] // skip_tools
+                input[27] = [] // snpeff_cache
+                input[28] = 'WBcel235.99' // snpeff_db
+                input[29] = 'mapping' // step
+                input[30] = ['strelka'] // tools
+                input[31] = null // umi_length
+                input[32] = null // umi_location
+                input[33] = false // umi_in_read_header
+                input[34] = '3M2S+T 3M2S+T' // umi_read_structure
+                input[35] = false // wes
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).join('\n').contains("dragmap is currently not compatible with FGBio UMI handling. Please choose a different aligner.")
+        }
+    }
+
+    test("Should pass when bwa-mem is used with umi_read_structure") {
+        tag "cpu_conda"
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of([
+                    ['patient':'test', 'sample':'test',
+                    'sex':'XX', 'status':0, 'lane':'test_L1'],
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/fastq/test_1.fastq.gz', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/fastq/test_2.fastq.gz', checkIfExists: true),
+                    [], [], [], [], [], [], [], [], [], []
+                ])
+                input[1] = 'bwa-mem' // aligner
+                input[2] = [] // ascat_alleles
+                input[3] = [] // ascat_loci
+                input[4] = [] // ascat_loci_gc
+                input[5] = [] // ascat_loci_rt
+                input[6] = [] // bcftools_annotations
+                input[7] = [] // bcftools_annotations_tbi
+                input[8] = [] // bcftools_header_lines
+                input[9] = false // build_only_index
+                input[10] = false // cf_omit_sex
+                input[11] = [] // contamination_resource
+                input[12] = [] // dbsnp
+                input[13] = [] // fasta
+                input[14] = [] // germline_resource
+                input[15] = [] // intervals
+                input[16] = false // joint_germline
+                input[17] = false // joint_mutect2
+                input[18] = [] // known_indels
+                input[19] = [] // known_snps
+                input[20] = false // no_intervals
+                input[21] = [] // pon
+                input[22] = 'variant' // sentieon_dnascope_emit_mode
+                input[23] = 'variant' // sentieon_haplotyper_emit_mode
+                input[24] = '' // seq_center
+                input[25] = 'ILLUMINA' // seq_platform
+                input[26] = ['baserecalibrator'] // skip_tools
+                input[27] = [] // snpeff_cache
+                input[28] = 'WBcel235.99' // snpeff_db
+                input[29] = 'mapping' // step
+                input[30] = ['strelka'] // tools
+                input[31] = null // umi_length
+                input[32] = null // umi_location
+                input[33] = false // umi_in_read_header
+                input[34] = '3M2S+T 3M2S+T' // umi_read_structure
+                input[35] = false // wes
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+        }
+    }
 }
