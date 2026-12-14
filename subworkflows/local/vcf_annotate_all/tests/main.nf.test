@@ -1,0 +1,224 @@
+nextflow_workflow {
+
+    name "Test Subworkflow VCF_ANNOTATE_ALL"
+    script "../main.nf"
+    workflow "VCF_ANNOTATE_ALL"
+    config "./nextflow.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "vcf_annotate_all"
+
+    test("VCF_ANNOTATE_ALL - snpeff, vep, and snpsift - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0]  = channel.of([
+                    [id: 'test', variantcaller: 'strelka'],
+                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true)
+                ])
+                input[1]  = [[id: 'null'], []]
+                input[2]  = ['snpeff', 'vep', 'snpsift']
+                input[3]  = 'WBcel235.99'
+                input[4]  = [[], []]
+                input[5]  = 'WBcel235'
+                input[6]  = 'caenorhabditis_elegans'
+                input[7]  = 114
+                input[8]  = [[], []]
+                input[9]  = []
+                input[10] = channel.empty()
+                input[11] = channel.empty()
+                input[12] = channel.empty()
+                input[13] = channel.empty()
+                input[14] = channel.value([
+                    [file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true)],
+                    [file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true)],
+                    [],
+                    ['DP'],
+                    ['TEST_']
+                ])
+                """
+            }
+        }
+
+        then {
+            def vcf_ann = workflow.out.vcf_ann
+            def emitted_names = vcf_ann.collect { _meta, vcf, _tbi -> file(vcf).name }.sort()
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().findAll { it.name.contains('SNPSIFT_ANNMEM') }.size() == 2 },
+                { assert emitted_names == [
+                    'test_VEP.ann.vcf.gz',
+                    'test_VEP_snpSift.ann.vcf.gz',
+                    'test_snpEff.ann.vcf.gz',
+                    'test_snpEff_snpSift.ann.vcf.gz'
+                ] },
+                { assert vcf_ann.every { meta, vcf, tbi -> meta.id == 'test' && file(tbi).name == "${file(vcf).name}.tbi" } }
+            )
+        }
+    }
+
+    test("VCF_ANNOTATE_ALL - bcfann, snpeff, and snpsift - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0]  = channel.of([
+                    [id: 'test', variantcaller: 'strelka'],
+                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true)
+                ])
+                input[1]  = [[id: 'null'], []]
+                input[2]  = ['bcfann', 'snpeff', 'snpsift']
+                input[3]  = 'WBcel235.99'
+                input[4]  = [[], []]
+                input[5]  = 'WBcel235'
+                input[6]  = 'caenorhabditis_elegans'
+                input[7]  = 114
+                input[8]  = [[], []]
+                input[9]  = []
+                input[10] = channel.value(file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true))
+                input[11] = channel.value(file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true))
+                input[12] = channel.value([[]])
+                input[13] = channel.value(file("${projectDir}/tests/config/bcfann_test_header.txt", checkIfExists: true))
+                input[14] = channel.value([
+                    [file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true)],
+                    [file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true)],
+                    [],
+                    ['DP'],
+                    ['TEST_']
+                ])
+                """
+            }
+        }
+
+        then {
+            def vcf_ann = workflow.out.vcf_ann
+            def emitted_names = vcf_ann.collect { _meta, vcf, _tbi -> file(vcf).name }.sort()
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().findAll { it.name.contains('SNPSIFT_ANNMEM') }.size() == 2 },
+                { assert emitted_names == [
+                    'test_BCF.ann.vcf.gz',
+                    'test_BCF_snpSift.ann.vcf.gz',
+                    'test_snpEff.ann.vcf.gz',
+                    'test_snpEff_snpSift.ann.vcf.gz'
+                ] },
+                { assert vcf_ann.every { meta, vcf, tbi -> meta.id == 'test' && file(tbi).name == "${file(vcf).name}.tbi" } }
+            )
+        }
+    }
+
+    test("VCF_ANNOTATE_ALL - snpeff and snpsift - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0]  = channel.of([
+                    [id: 'test', variantcaller: 'strelka'],
+                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true)
+                ])
+                input[1]  = [[id: 'null'], []]
+                input[2]  = ['snpeff', 'snpsift']
+                input[3]  = 'WBcel235.99'
+                input[4]  = [[], []]
+                input[5]  = 'WBcel235'
+                input[6]  = 'caenorhabditis_elegans'
+                input[7]  = 114
+                input[8]  = [[], []]
+                input[9]  = []
+                input[10] = channel.empty()
+                input[11] = channel.empty()
+                input[12] = channel.empty()
+                input[13] = channel.empty()
+                input[14] = channel.value([
+                    [file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true)],
+                    [file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true)],
+                    [],
+                    ['DP'],
+                    ['TEST_']
+                ])
+                """
+            }
+        }
+
+        then {
+            def vcf_ann = workflow.out.vcf_ann
+            def emitted_names = vcf_ann.collect { _meta, vcf, _tbi -> file(vcf).name }.sort()
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().findAll { it.name.contains('SNPSIFT_ANNMEM') }.size() == 1 },
+                { assert emitted_names == [
+                    'test_snpEff.ann.vcf.gz',
+                    'test_snpEff_snpSift.ann.vcf.gz'
+                ] },
+                { assert vcf_ann.every { meta, vcf, tbi -> meta.id == 'test' && file(tbi).name == "${file(vcf).name}.tbi" } }
+            )
+        }
+    }
+
+    test("VCF_ANNOTATE_ALL - snpsift only - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0]  = channel.of([
+                    [id: 'test', variantcaller: 'strelka'],
+                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true)
+                ])
+                input[1]  = [[id: 'null'], []]
+                input[2]  = ['snpsift']
+                input[3]  = 'WBcel235.99'
+                input[4]  = [[], []]
+                input[5]  = 'WBcel235'
+                input[6]  = 'caenorhabditis_elegans'
+                input[7]  = 114
+                input[8]  = [[], []]
+                input[9]  = []
+                input[10] = channel.empty()
+                input[11] = channel.empty()
+                input[12] = channel.empty()
+                input[13] = channel.empty()
+                input[14] = channel.value([
+                    [file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true)],
+                    [file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true)],
+                    [],
+                    ['DP'],
+                    ['TEST_']
+                ])
+                """
+            }
+        }
+
+        then {
+            def vcf_ann = workflow.out.vcf_ann
+            def emitted_names = vcf_ann.collect { _meta, vcf, _tbi -> file(vcf).name }.sort()
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().findAll { it.name.contains('SNPSIFT_ANNMEM') }.size() == 1 },
+                { assert emitted_names == ['test_snpSift.ann.vcf.gz'] },
+                { assert vcf_ann.every { meta, vcf, tbi -> meta.id == 'test' && file(tbi).name == "${file(vcf).name}.tbi" } }
+            )
+        }
+    }
+}

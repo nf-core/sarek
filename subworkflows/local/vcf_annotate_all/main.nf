@@ -70,7 +70,18 @@ workflow VCF_ANNOTATE_ALL {
             : (has_other_annotators ? vcf_ann.map { meta, vcf_, _tbi -> [meta, vcf_, []] } : vcf.map { meta, vcf_ -> [meta, vcf_, []] })
 
         SNPSIFT_ANNMEM(snpsift_input, snpsift_db)
-        vcf_ann = vcf_ann.mix(SNPSIFT_ANNMEM.out.vcf.join(SNPSIFT_ANNMEM.out.tbi, failOnDuplicate: true, failOnMismatch: true))
+        // Multiple upstream annotators share meta, so include output filename in join key
+        vcf_ann = vcf_ann.mix(
+            SNPSIFT_ANNMEM.out.vcf
+                .map { meta, vcf_ -> [meta, vcf_.name, vcf_] }
+                .join(
+                    SNPSIFT_ANNMEM.out.tbi.map { meta, tbi -> [meta, tbi.baseName, tbi] },
+                    by: [0, 1],
+                    failOnDuplicate: true,
+                    failOnMismatch: true,
+                )
+                .map { meta, _name, vcf_, tbi -> [meta, vcf_, tbi] }
+        )
     }
 
     emit:
