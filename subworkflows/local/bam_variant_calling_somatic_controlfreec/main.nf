@@ -25,31 +25,37 @@ workflow BAM_VARIANT_CALLING_SOMATIC_CONTROLFREEC {
 
     FREEC_SOMATIC(controlfreec_input, fasta, fasta_fai, [], dbsnp, dbsnp_tbi, chr_files, mappability, intervals_bed, [])
 
-    //Filter the files that come out of freec somatic as ASSESS_SIGNIFICANCE only takes one cnv and one ratio file
-    //Creates empty channel if file is missing
-    cnv_files = FREEC_SOMATIC.out.CNV
-    .map{ meta, cnv ->
-        def tumor_file = cnv instanceof List ? cnv.find { cnv_file -> cnv_file.toString().endsWith("gz_CNVs") } : cnv //only find if its a list, else it returns only the filename without the path
-        if (!tumor_file){
-            error("CNVs tumor file not found for sample $meta.id")
+    // WGS emits both normal and tumour files; _info.txt is only written for the tumour sample
+    tumor_outputs = FREEC_SOMATIC.out.info
+        .join(FREEC_SOMATIC.out.CNV, failOnDuplicate: true, failOnMismatch: true)
+        .join(FREEC_SOMATIC.out.ratio, failOnDuplicate: true, failOnMismatch: true)
+        .join(FREEC_SOMATIC.out.BAF, failOnDuplicate: true, failOnMismatch: true)
+        .map { meta, info, cnv, ratio, baf ->
+            def prefix = info.name.replaceFirst('_info\\.txt$', '')
+            [
+                meta,
+                selectTumorFile(cnv, "${prefix}_CNVs", 'CNVs', meta),
+                selectTumorFile(ratio, "${prefix}_ratio.txt", 'Ratio', meta),
+                selectTumorFile(baf, "${prefix}_BAF.txt", 'BAF', meta),
+            ]
         }
-        [meta,tumor_file]
-    }
-
-    ratio_files = FREEC_SOMATIC.out.ratio
-    .map{ meta, ratio ->
-        def tumor_file = ratio instanceof List ? ratio.find { ratio_file -> ratio_file.toString().endsWith("gz_ratio.txt") } : ratio //same here as cnv
-        if (!tumor_file){
-            error("Ratio tumor file not found for sample $meta.id")
+        .multiMap { meta, cnv, ratio, baf ->
+            assess_significance: [meta, cnv, ratio]
+            ratio: [meta, ratio]
+            makegraph: [meta, ratio, baf]
         }
-        [meta,tumor_file]
+
+    ASSESS_SIGNIFICANCE(tumor_outputs.assess_significance)
+    FREEC2BED(tumor_outputs.ratio)
+    FREEC2CIRCOS(tumor_outputs.ratio)
+    MAKEGRAPH2(tumor_outputs.makegraph)
+}
+
+def selectTumorFile(files, expected_name, label, meta) {
+    def file_list = files instanceof List ? files : [files]
+    def tumor_file = file_list.find { file -> file.name == expected_name }
+    if (!tumor_file) {
+        error("${label} tumour file '${expected_name}' not found for sample ${meta.id}")
     }
-
-    //Join the pairs
-    assess_significance_input = cnv_files.join(ratio_files, failOnDuplicate: true, failOnMismatch: true)
-
-    ASSESS_SIGNIFICANCE(assess_significance_input)
-    FREEC2BED(FREEC_SOMATIC.out.ratio)
-    FREEC2CIRCOS(FREEC_SOMATIC.out.ratio)
-    MAKEGRAPH2(FREEC_SOMATIC.out.ratio.join(FREEC_SOMATIC.out.BAF, failOnDuplicate: true, failOnMismatch: true))
+    return tumor_file
 }
