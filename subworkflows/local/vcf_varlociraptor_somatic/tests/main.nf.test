@@ -1,0 +1,115 @@
+nextflow_workflow {
+
+    name "Test Subworkflow VCF_VARLOCIRAPTOR_SOMATIC"
+    script "../main.nf"
+    workflow "VCF_VARLOCIRAPTOR_SOMATIC"
+    config "./nextflow.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "vcf_varlociraptor_somatic"
+    tag "varlociraptor"
+
+    test("VCF_VARLOCIRAPTOR_SOMATIC - unmatched somatic-only caller (mutect2) - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir                   = "$outputDir"
+                varlociraptor_chunk_size = 1
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [id: 'tumor_vs_normal', patient: 'test', normal_id: 'normal_sample', tumor_id: 'tumor_sample', sex: 'XX', contamination: 0.0],
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/bam/test.paired_end.recalibrated.sorted.bam', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/bam/test.paired_end.recalibrated.sorted.bam.bai', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/bam/test2.paired_end.recalibrated.sorted.bam', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/bam/test2.paired_end.recalibrated.sorted.bam.bai', checkIfExists: true),
+                ])
+                input[1] = channel.of([[id: 'fasta'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true)])
+                input[2] = channel.of([[id: 'fai'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true)])
+                input[3] = channel.fromPath("${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect()
+                input[4] = channel.of([
+                    [id: 'tumor_vs_normal', patient: 'test', normal_id: 'normal_sample', tumor_id: 'tumor_sample', sex: 'XX', variantcaller: 'mutect2'],
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/paired_mutect2_calls/test_test2_paired_filtered_mutect2_calls.vcf.gz', checkIfExists: true),
+                ])
+                input[5] = channel.empty()
+                input[6] = params.varlociraptor_chunk_size
+                input[7] = 'somatic_tumor_high somatic_tumor_low'
+                input[8] = 0.05
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def task_names = workflow.trace.succeeded().collect { task -> task.name }
+            assertAll(
+                { assert task_names.every { name -> !name.contains('MERGE_GERMLINE_SOMATIC_VCFS') } },
+                { assert task_names.count { name -> name.contains('RBT_VCFSPLIT') } == 1 },
+                { assert task_names.count { name -> name.contains('VARLOCIRAPTOR_CALLVARIANTS') } == 1 },
+                { assert workflow.out.vcf.size() == 1 },
+                { assert workflow.out.vcf[0][0].variantcaller == 'mutect2' },
+                { assert workflow.out.tbi.size() == 1 }
+            )
+        }
+    }
+
+    test("VCF_VARLOCIRAPTOR_SOMATIC - matched caller (freebayes) with extra unmatched germline - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir                   = "$outputDir"
+                varlociraptor_chunk_size = 1
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [id: 'tumor_vs_normal', patient: 'test', normal_id: 'normal_sample', tumor_id: 'tumor_sample', sex: 'XX', contamination: 0.0],
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/bam/test.paired_end.recalibrated.sorted.bam', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/bam/test.paired_end.recalibrated.sorted.bam.bai', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/bam/test2.paired_end.recalibrated.sorted.bam', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/bam/test2.paired_end.recalibrated.sorted.bam.bai', checkIfExists: true),
+                ])
+                input[1] = channel.of([[id: 'fasta'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true)])
+                input[2] = channel.of([[id: 'fai'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true)])
+                input[3] = channel.fromPath("${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect()
+                input[4] = channel.of([
+                    [id: 'tumor_vs_normal', patient: 'test', normal_id: 'normal_sample', tumor_id: 'tumor_sample', sex: 'XX', variantcaller: 'freebayes'],
+                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/paired_mutect2_calls/test_test2_paired_filtered_mutect2_calls.vcf.gz', checkIfExists: true),
+                ])
+                input[5] = channel.of(
+                    [
+                        [id: 'normal_sample', patient: 'test', sample: 'normal_sample', sex: 'XX', status: 0, variantcaller: 'freebayes'],
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test2_haplotc.vcf.gz', checkIfExists: true),
+                    ],
+                    [
+                        [id: 'unmatched_normal', patient: 'other', sample: 'unmatched_normal', sex: 'XY', status: 0, variantcaller: 'freebayes'],
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test2_haplotc.vcf.gz', checkIfExists: true),
+                    ],
+                )
+                input[6] = params.varlociraptor_chunk_size
+                input[7] = 'somatic_tumor_high somatic_tumor_low'
+                input[8] = 0.05
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def task_names = workflow.trace.succeeded().collect { task -> task.name }
+            assertAll(
+                { assert task_names.count { name -> name.contains('MERGE_GERMLINE_SOMATIC_VCFS') } == 1 },
+                { assert task_names.count { name -> name.contains('RBT_VCFSPLIT') } == 1 },
+                { assert task_names.count { name -> name.contains('VARLOCIRAPTOR_CALLVARIANTS') } == 1 },
+                { assert workflow.out.vcf.size() == 1 },
+                { assert workflow.out.vcf[0][0].variantcaller == 'freebayes' },
+                { assert workflow.out.tbi.size() == 1 }
+            )
+        }
+    }
+}
