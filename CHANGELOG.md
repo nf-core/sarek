@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2416](https://github.com/nf-core/sarek/pull/2416) - Without `--dbsnp`, `--known_indels` or `--known_snps`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are passed on unfiltered instead of being dropped from annotation and QC
 - [#2417](https://github.com/nf-core/sarek/pull/2417) - `--tools sentieon_dnascope,sentieon_haplotyper --joint_germline` no longer fails at start-up, and the two joint VCFs are published to their own caller's folder instead of overwriting each other in `sentieon_dnascope`
 - [#2439](https://github.com/nf-core/sarek/pull/2439) - `--tools` and `--skip_tools` values are no longer marked invalid in Seqera Platform launch forms
+- [#2470](https://github.com/nf-core/sarek/pull/2470) - Scope the `tools` argument passed to `BAM_VARIANT_CALLING_MPILEUP` in somatic (`['controlfreec']`) and germline (`['mpileup']`) subworkflows to prevent duplicate somatic `BCFTOOLS_MPILEUP` jobs and unused germline `SAMTOOLS_MPILEUP` runs under `--tools controlfreec,mpileup` ([#2452](https://github.com/nf-core/sarek/issues/2452))
 
 ### Removed
 

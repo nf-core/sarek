@@ -101,7 +101,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
             fasta,
             fasta_fai,
             intervals,
-            tools,
+            ['controlfreec'],
         )
 
         MPILEUP_TUMOR(
@@ -110,7 +110,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
             fasta,
             fasta_fai,
             intervals,
-            tools,
+            ['controlfreec'],
         )
 
         mpileup_normal = MPILEUP_NORMAL.out.mpileup

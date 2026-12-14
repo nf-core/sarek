@@ -1,0 +1,88 @@
+nextflow_workflow {
+
+    name "Test Subworkflow BAM_VARIANT_CALLING_SOMATIC_ALL"
+    script "../main.nf"
+    workflow "BAM_VARIANT_CALLING_SOMATIC_ALL"
+    config "./nextflow.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "bam_variant_calling_somatic_all"
+    tag "cpu_conda"
+
+    test("controlfreec and mpileup - runs samtools mpileup only - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                def stubDir = file("\${workDir}/stub_inputs")
+                stubDir.mkdirs()
+                def normalCram = file("\${stubDir}/normal.cram"); normalCram.text = ''
+                def normalCrai = file("\${stubDir}/normal.cram.crai"); normalCrai.text = ''
+                def tumorCram  = file("\${stubDir}/tumor.cram"); tumorCram.text = ''
+                def tumorCrai  = file("\${stubDir}/tumor.cram.crai"); tumorCrai.text = ''
+                def fastaFile  = file("\${stubDir}/genome.fasta"); fastaFile.text = ''
+                def faiFile    = file("\${stubDir}/genome.fasta.fai"); faiFile.text = ''
+                def dictFile   = file("\${stubDir}/genome.dict"); dictFile.text = ''
+
+                input[0]  = ['controlfreec', 'mpileup']
+                input[1]  = channel.empty()
+                input[2]  = channel.of([
+                    [id: 'tumor_vs_normal', patient: 'test', sex: 'XX', normal_id: 'normal', tumor_id: 'tumor'],
+                    normalCram,
+                    normalCrai,
+                    tumorCram,
+                    tumorCrai
+                ])
+                input[3]  = channel.empty()
+                input[4]  = []
+                input[5]  = channel.value([])
+                input[6]  = channel.value([])
+                input[7]  = channel.value([])
+                input[8]  = channel.value([[id: 'genome'], dictFile])
+                input[9]  = channel.value([[id: 'genome'], fastaFile])
+                input[10] = channel.value([[id: 'genome'], faiFile])
+                input[11] = channel.empty()
+                input[12] = channel.empty()
+                input[13] = channel.empty()
+                input[14] = channel.empty()
+                input[15] = channel.empty()
+                input[16] = channel.empty()
+                input[17] = channel.value([[], 0])
+                input[18] = channel.empty()
+                input[19] = channel.value([])
+                input[20] = channel.empty()
+                input[21] = channel.value([])
+                input[22] = channel.empty()
+                input[23] = channel.empty()
+                input[24] = channel.empty()
+                input[25] = channel.empty()
+                input[26] = channel.empty()
+                input[27] = channel.empty()
+                input[28] = channel.empty()
+                input[29] = false
+                input[30] = false
+                input[31] = false
+                """
+            }
+        }
+
+        then {
+            def taskNames = workflow.trace.succeeded().collect { it.name }
+            assertAll(
+                { assert workflow.success },
+                { assert taskNames.count { it.startsWith('BAM_VARIANT_CALLING_SOMATIC_ALL:MPILEUP_NORMAL:SAMTOOLS_MPILEUP') } == 1 },
+                { assert taskNames.count { it.startsWith('BAM_VARIANT_CALLING_SOMATIC_ALL:MPILEUP_TUMOR:SAMTOOLS_MPILEUP') } == 1 },
+                { assert taskNames.count { it.startsWith('BAM_VARIANT_CALLING_SOMATIC_ALL:BAM_VARIANT_CALLING_SOMATIC_CONTROLFREEC:FREEC_SOMATIC') } == 1 },
+                { assert taskNames.findAll { it.contains('BCFTOOLS_MPILEUP') }.isEmpty() },
+                { assert workflow.out.vcf_all.size() == 0 },
+                { assert workflow.out.tbi_all.size() == 0 }
+            )
+        }
+    }
+}
