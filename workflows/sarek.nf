@@ -211,7 +211,8 @@ workflow SAREK {
 
     if (step in ['mapping', 'markduplicates', 'prepare_recalibration', 'recalibrate']) {
 
-        if (aligner == 'parabricks') {
+        // Parabricks fq2bam requires FASTQ input; restart steps fall through to GATK
+        if (aligner == 'parabricks' && step == 'mapping') {
             // PREPROCESSING WITH PARABRICKS
             FASTQ_PREPROCESS_PARABRICKS(
                 input_fastq,

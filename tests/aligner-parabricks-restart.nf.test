@@ -1,0 +1,82 @@
+def projectDir = new File('.').absolutePath
+
+nextflow_pipeline {
+
+    name "Test Parabricks aligner restart steps"
+    script "../main.nf"
+
+    tag "pipeline"
+    tag "pipeline_sarek"
+    tag "cpu"
+
+    def scenarios = [
+        [
+            name: "-profile test --aligner parabricks --step markduplicates -stub",
+            step: 'markduplicates',
+            input: "${projectDir}/tests/csv/3.0/mapped_single_bam.csv",
+            expected: [
+                'FASTQ_PREPROCESS_GATK:BAM_MARKDUPLICATES:GATK4_MARKDUPLICATES',
+                'FASTQ_PREPROCESS_GATK:BAM_BASERECALIBRATOR:GATK4_BASERECALIBRATOR',
+                'FASTQ_PREPROCESS_GATK:BAM_APPLYBQSR:GATK4_APPLYBQSR',
+            ],
+            forbidden: [
+                'FASTQ_PREPROCESS_PARABRICKS',
+                'BWAMEM1_INDEX',
+            ],
+        ],
+        [
+            name: "-profile test --aligner parabricks --step prepare_recalibration -stub",
+            step: 'prepare_recalibration',
+            input: "${projectDir}/tests/csv/3.0/mapped_single_bam.csv",
+            expected: [
+                'FASTQ_PREPROCESS_GATK:BAM_BASERECALIBRATOR:GATK4_BASERECALIBRATOR',
+                'FASTQ_PREPROCESS_GATK:BAM_APPLYBQSR:GATK4_APPLYBQSR',
+            ],
+            forbidden: [
+                'FASTQ_PREPROCESS_GATK:BAM_MARKDUPLICATES',
+                'FASTQ_PREPROCESS_PARABRICKS',
+                'BWAMEM1_INDEX',
+            ],
+        ],
+        [
+            name: "-profile test --aligner parabricks --step recalibrate -stub",
+            step: 'recalibrate',
+            input: "${projectDir}/tests/csv/3.0/prepare_recalibration_single_bam.csv",
+            expected: [
+                'FASTQ_PREPROCESS_GATK:BAM_APPLYBQSR:GATK4_APPLYBQSR',
+            ],
+            forbidden: [
+                'FASTQ_PREPROCESS_GATK:BAM_MARKDUPLICATES',
+                'FASTQ_PREPROCESS_GATK:BAM_BASERECALIBRATOR',
+                'FASTQ_PREPROCESS_PARABRICKS',
+                'BWAMEM1_INDEX',
+            ],
+        ],
+    ]
+
+    scenarios.each { scenario ->
+        test(scenario.name) {
+
+            options "-output-dir ${outputDir} -stub"
+
+            when {
+                params {
+                    outdir  = "${outputDir}"
+                    aligner = 'parabricks'
+                    step    = scenario.step
+                    input   = scenario.input
+                    tools   = null
+                }
+            }
+
+            then {
+                assert workflow.success
+                def taskNames = workflow.trace.succeeded().collect { it.name }
+                assertAll(
+                    { assert scenario.expected.findAll { proc -> !taskNames.any { it.contains(proc) } } == [] },
+                    { assert scenario.forbidden.findAll { proc -> taskNames.any { it.contains(proc) } } == [] }
+                )
+            }
+        }
+    }
+}
