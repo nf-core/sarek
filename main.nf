@@ -213,6 +213,15 @@ workflow NFCORE_SAREK {
 
     vep_extra_files = []
 
+    if (params.vep_condel && params.condel_config) {
+        vep_extra_files.add(file(params.condel_config, checkIfExists: true))
+    }
+    else if (params.vep_condel && !params.condel_config) {
+        System.err.println("Condel: `--vep_condel` has been enabled, but no `--condel_config` directory has been provided.")
+        System.err.println("cf: https://nf-co.re/sarek/parameters#condel_config")
+        error("Execution halted due to Condel configuration inconsistency: --vep_condel requires --condel_config.")
+    }
+
     if (params.vep_loftee && params.vep_loftee_gerp_bigwig) {
         vep_extra_files.add(file(params.vep_loftee_gerp_bigwig, checkIfExists: true))
     }

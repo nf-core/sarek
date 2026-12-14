@@ -661,11 +661,11 @@
                 },
                 "condel_config": {
                     "type": "string",
-                    "format": "file-path",
+                    "format": "directory-path",
                     "exists": true,
-                    "fa_icon": "fas fa-file",
-                    "description": "Path to Condel config file.",
-                    "help_text": "To be used with `--vep_condel`. Path to the Condel plugin configuration file (e.g., condel_SP.conf)."
+                    "fa_icon": "fas fa-folder-open",
+                    "description": "Path to Condel configuration directory.",
+                    "help_text": "To be used with `--vep_condel`. Path to the Condel plugin configuration directory containing `condel_SP.conf`, cutoffs, and distribution files."
                 },
                 "vep_dbnsfp": {
                     "type": "boolean",
