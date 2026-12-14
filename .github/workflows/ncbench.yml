@@ -10,6 +10,9 @@ on:
         type: boolean
         default: true
 
+permissions:
+  contents: read
+
 jobs:
   ncbench-upload:
     runs-on: ubuntu-latest
@@ -22,10 +25,10 @@ jobs:
             enabled: ${{ ( github.repository == 'nf-core/sarek' ) && ( github.event_name != 'workflow_dispatch' || inputs.germline_default_agilent ) }}
     steps:
       - name: Download pipeline
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+        uses: nf-core/setup-nextflow@c66f1bfa2dc817ae23f4b34eaa26fa5f1453ca71 # v3.1.0
 
       - name: Extract Versions
         id: extract_versions
@@ -58,7 +61,7 @@ jobs:
           echo "STRELKA_VERSION=${STRELKA_VERSION}" >> $GITHUB_ENV
 
       - name: Download files from AWS
-        uses: keithweaver/aws-s3-github-action@v1.0.0
+        uses: keithweaver/aws-s3-github-action@46dd0263ee582cbb2e81ad88209198d26d7a67c6 # v1.0.0
         if: ${{ matrix.enabled }}
         with:
           source: "s3://${{ secrets.AWS_S3_BUCKET }}/sarek/results-${{ github.sha }}/test_full_germline_ncbench_agilent/variant_calling"
@@ -84,15 +87,12 @@ jobs:
 
       # update ncbench config yml
       - name: NCBench set config
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ secrets.NCBENCH_CI_TOKEN }}
           repository: FriederikeHanssen/ncbench-workflow
           path: ncbench-workflow/
           ref: main
-
-      - name: Install yq
-        uses: mikefarah/yq@master
 
       - name: Add entry to config
         env:
@@ -109,7 +109,7 @@ jobs:
         run: bash .github/workflows/set_ncbench_config.sh
 
       - name: Commit files
-        uses: EndBug/add-and-commit@v9
+        uses: EndBug/add-and-commit@cc9c08ba6c8df3b93a8f2db63e89b98368ae2ae8 # v11.1.1
         with:
           cwd: "./ncbench-workflow"
           author_name: "FriederikeHanssen"
