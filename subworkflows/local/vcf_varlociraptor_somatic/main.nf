@@ -57,7 +57,15 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     // CONCAT SNV AND INDEL VCFS FOR STRELKA
     //
     TABIX_SOMATIC(ch_somatic_vcf.map{ meta, vcf -> [ meta, vcf, [], [] ] }, 'compress', true, '')
-    ch_somatic_vcf_tbi = ch_somatic_vcf.join(TABIX_SOMATIC.out.index, by: [0])
+    // Pair by file name as well as meta because somatic Strelka emits multiple VCFs per meta
+    ch_somatic_vcf_tbi = ch_somatic_vcf
+        .map { meta, vcf -> [[meta, vcf.name], vcf] }
+        .join(
+            TABIX_SOMATIC.out.index.map { meta, tbi -> [[meta, tbi.baseName], tbi] },
+            failOnDuplicate: true,
+            failOnMismatch: true,
+        )
+        .map { key, vcf, tbi -> [key[0], vcf, tbi] }
 
     // CONCAT SNV / INDEL VCFs COMING FROM STRELKA
     ch_somatic_branched = ch_somatic_vcf_tbi.branch { meta, _vcf, _tbi ->
@@ -84,7 +92,14 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     // MERGE GERMLINE AND SOMATIC VCFs
     //
     TABIX_GERMLINE(ch_germline_vcf.map{ meta, vcf -> [ meta, vcf, [], [] ] }, 'compress', true, '')
-    ch_germline_vcf_tbi = ch_germline_vcf.join(TABIX_GERMLINE.out.index, by: [0])
+    ch_germline_vcf_tbi = ch_germline_vcf
+        .map { meta, vcf -> [[meta, vcf.name], vcf] }
+        .join(
+            TABIX_GERMLINE.out.index.map { meta, tbi -> [[meta, tbi.baseName], tbi] },
+            failOnDuplicate: true,
+            failOnMismatch: true,
+        )
+        .map { key, vcf, tbi -> [key[0], vcf, tbi] }
 
     def somatic_with_key = ch_somatic_vcf_conc.map { meta, vcf, tbi ->
         [[id: meta.normal_id, variantcaller: meta.variantcaller], meta, vcf, tbi]
