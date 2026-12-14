@@ -72,7 +72,10 @@ nextflow_pipeline {
                 step: "variant_calling",
                 tools: 'cnvkit',
                 no_intervals: true
-            ]
+            ],
+            failure: true,
+            snapshot: 'stderr,stdout',
+            snapshot_include: 'cnvkit_reference',
         ]
     ]
 

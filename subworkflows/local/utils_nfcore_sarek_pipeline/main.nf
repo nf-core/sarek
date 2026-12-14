@@ -160,11 +160,15 @@ workflow PIPELINE_INITIALISATION {
 
     params.input_restart = retrieveInput((!params.build_only_index && !input), params.step, params.outdir)
 
+    def samplesheet_rows = params.build_only_index
+        ? []
+        : samplesheetToList(input ?: params.input_restart, "${projectDir}/assets/schema_input.json")
+
+    cnvkitTumorOnlyNoIntervals(samplesheet_rows, tools, params.no_intervals, params.cnvkit_reference, params.step)
+
     ch_from_samplesheet = params.build_only_index
         ? channel.empty()
-        : input
-            ? channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-            : channel.fromList(samplesheetToList(params.input_restart, "${projectDir}/assets/schema_input.json"))
+        : channel.fromList(samplesheet_rows)
 
     SAMPLESHEET_TO_CHANNEL(
         ch_from_samplesheet,
@@ -363,6 +367,23 @@ def parabricksMutectcallerIgnoredParams(tools) {
 def lofteeGerpRequiresLoftee(vep_loftee, vep_loftee_gerp_bigwig) {
     if (vep_loftee_gerp_bigwig && !vep_loftee) {
         error("--vep_loftee_gerp_bigwig requires --vep_loftee.")
+    }
+}
+
+// Exit when tumour-only CNVkit would receive an empty reference channel under --no_intervals
+def cnvkitTumorOnlyNoIntervals(samplesheet_rows, tools, no_intervals, cnvkit_reference, step) {
+    if ('cnvkit' !in tools || !no_intervals || cnvkit_reference || step == 'annotate') {
+        return
+    }
+    def tumor_only_patients = samplesheet_rows
+        .groupBy { row -> row[0].patient }
+        .findAll { _patient, rows ->
+            rows.any { row -> row[0].status == 1 } && !rows.any { row -> row[0].status == 0 }
+        }
+        .keySet()
+        .sort()
+    if (tumor_only_patients) {
+        error("CNVkit tumour-only calling cannot run with `--no_intervals` without `--cnvkit_reference` (no matched normal sample for patient(s): ${tumor_only_patients.join(', ')}). Provide `--cnvkit_reference` or remove `--no_intervals`.")
     }
 }
 
