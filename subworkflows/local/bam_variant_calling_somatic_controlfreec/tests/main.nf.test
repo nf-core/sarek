@@ -1,0 +1,140 @@
+nextflow_workflow {
+
+    name "Test Subworkflow BAM_VARIANT_CALLING_SOMATIC_CONTROLFREEC"
+    script "../main.nf"
+    workflow "BAM_VARIANT_CALLING_SOMATIC_CONTROLFREEC"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "bam_variant_calling_somatic_controlfreec"
+
+    def collectTaskFiles = { workDirPath ->
+        def lines = new File(new File(workDirPath.toString()).parentFile, 'meta/trace.csv').readLines()
+        def header = lines[0].split('\t') as List
+        def hashIdx = header.indexOf('hash')
+        def nameIdx = header.indexOf('name')
+        lines.drop(1).collectEntries { line ->
+            def cols = line.split('\t')
+            def (hash_dir, hash_prefix) = cols[hashIdx].split('/')
+            def proc = cols[nameIdx].split(' ')[0].tokenize(':').last()
+            def task_dir = new File("${workDirPath}/${hash_dir}").listFiles()?.find { d -> d.name.startsWith(hash_prefix) }
+            def files = task_dir?.listFiles()
+                ?.findAll { f -> !f.name.startsWith('.command') && f.name != '.exitcode' }
+                ?.collect { f -> f.name }
+                ?.sort() ?: []
+            [(proc): files]
+        }
+    }
+
+    test("somatic WGS emits normal and tumour files - downstream receives tumour only - stub") {
+
+        options "-stub"
+        config "./wgs.config"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                def chr_dir = file("${workDir}/inputs/chr")
+                chr_dir.mkdirs()
+
+                def normal_pileup = file("${workDir}/inputs/T1_vs_N1.normal.mpileup.gz")
+                def tumor_pileup  = file("${workDir}/inputs/T1_vs_N1.tumor.mpileup.gz")
+                def fasta         = file("${workDir}/inputs/genome.fasta")
+                def fai           = file("${workDir}/inputs/genome.fasta.fai")
+                def dbsnp         = file("${workDir}/inputs/dbsnp.vcf.gz")
+                def dbsnp_tbi     = file("${workDir}/inputs/dbsnp.vcf.gz.tbi")
+                def mappability   = file("${workDir}/inputs/mappability.gem")
+                [normal_pileup, tumor_pileup, fasta, fai, dbsnp, dbsnp_tbi, mappability].each { f -> f.text = '' }
+
+                input[0] = channel.of([[id: 'T1_vs_N1', sex: 'XX'], normal_pileup, tumor_pileup, [], [], [], []])
+                input[1] = fasta
+                input[2] = fai
+                input[3] = dbsnp
+                input[4] = dbsnp_tbi
+                input[5] = chr_dir
+                input[6] = mappability
+                input[7] = []
+                """
+            }
+        }
+
+        then {
+            def filesByProcess = collectTaskFiles(workDir)
+
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().size() == 5 },
+                { assert filesByProcess.FREEC_SOMATIC.containsAll([
+                    'T1_vs_N1.tumor.mpileup.gz_normal_CNVs',
+                    'T1_vs_N1.tumor.mpileup.gz_normal_ratio.txt',
+                    'T1_vs_N1.normal.mpileup.gz_BAF.txt',
+                    'T1_vs_N1.tumor.mpileup.gz_normal_BAF.txt',
+                ]) },
+                { assert filesByProcess.ASSESS_SIGNIFICANCE.contains('T1_vs_N1.tumor.mpileup.gz_CNVs') },
+                { assert filesByProcess.ASSESS_SIGNIFICANCE.contains('T1_vs_N1.tumor.mpileup.gz_ratio.txt') },
+                { assert !filesByProcess.ASSESS_SIGNIFICANCE.any { name -> name.contains('normal') } },
+                { assert filesByProcess.FREEC2BED.contains('T1_vs_N1.tumor.mpileup.gz_ratio.txt') },
+                { assert !filesByProcess.FREEC2BED.any { name -> name.contains('normal') } },
+                { assert filesByProcess.FREEC2CIRCOS.contains('T1_vs_N1.tumor.mpileup.gz_ratio.txt') },
+                { assert !filesByProcess.FREEC2CIRCOS.any { name -> name.contains('normal') } },
+                { assert filesByProcess.MAKEGRAPH2.contains('T1_vs_N1.tumor.mpileup.gz_ratio.txt') },
+                { assert filesByProcess.MAKEGRAPH2.contains('T1_vs_N1.tumor.mpileup.gz_BAF.txt') },
+                { assert !filesByProcess.MAKEGRAPH2.any { name -> name.contains('normal') } }
+            )
+        }
+    }
+
+    test("somatic WES single-file emit - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                def chr_dir = file("${workDir}/inputs/chr")
+                chr_dir.mkdirs()
+
+                def normal_pileup = file("${workDir}/inputs/T1_vs_N1.normal.mpileup.gz")
+                def tumor_pileup  = file("${workDir}/inputs/T1_vs_N1.tumor.mpileup.gz")
+                def fasta         = file("${workDir}/inputs/genome.fasta")
+                def fai           = file("${workDir}/inputs/genome.fasta.fai")
+                def dbsnp         = file("${workDir}/inputs/dbsnp.vcf.gz")
+                def dbsnp_tbi     = file("${workDir}/inputs/dbsnp.vcf.gz.tbi")
+                def mappability   = file("${workDir}/inputs/mappability.gem")
+                def targets       = file("${workDir}/inputs/targets.bed")
+                [normal_pileup, tumor_pileup, fasta, fai, dbsnp, dbsnp_tbi, mappability, targets].each { f -> f.text = '' }
+
+                input[0] = channel.of([[id: 'T1_vs_N1', sex: 'XX'], normal_pileup, tumor_pileup, [], [], [], []])
+                input[1] = fasta
+                input[2] = fai
+                input[3] = dbsnp
+                input[4] = dbsnp_tbi
+                input[5] = chr_dir
+                input[6] = mappability
+                input[7] = targets
+                """
+            }
+        }
+
+        then {
+            def filesByProcess = collectTaskFiles(workDir)
+
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().size() == 5 },
+                { assert filesByProcess.ASSESS_SIGNIFICANCE.contains('T1_vs_N1_CNVs') },
+                { assert filesByProcess.ASSESS_SIGNIFICANCE.contains('T1_vs_N1_ratio.txt') },
+                { assert filesByProcess.FREEC2BED.contains('T1_vs_N1_ratio.txt') },
+                { assert filesByProcess.FREEC2CIRCOS.contains('T1_vs_N1_ratio.txt') },
+                { assert filesByProcess.MAKEGRAPH2.contains('T1_vs_N1_ratio.txt') },
+                { assert filesByProcess.MAKEGRAPH2.contains('T1_vs_N1_BAF.txt') }
+            )
+        }
+    }
+}
