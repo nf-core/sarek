@@ -17,7 +17,6 @@ nextflow_pipeline {
                 tools: 'snpeff'
             ],
             failure: true,
-            snapshot: 'stdout',
             snapshot_include: 'annotation-cache'
         ]
     ]
