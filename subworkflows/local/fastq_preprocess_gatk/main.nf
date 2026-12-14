@@ -69,6 +69,9 @@ workflow FASTQ_PREPROCESS_GATK {
     // To gather all QC reports for MultiQC
     reports = channel.empty()
 
+    // Consensus calling consumes header UMIs in FastqToBam and replaces read names
+    def copy_umi_from_read_name = params.umi_in_read_header && !params.umi_read_structure
+
     // PREPROCESSING
 
     if (params.step == 'mapping') {
@@ -188,7 +191,7 @@ workflow FASTQ_PREPROCESS_GATK {
         aligned_bam = channel.empty()
         aligned_bai = channel.empty()
         // If UMIs started in read header or were put there by fastp, copy to RX tag
-        if (params.umi_in_read_header || params.umi_location) {
+        if (copy_umi_from_read_name || params.umi_location) {
             FGBIO_COPYUMIFROMREADNAME(FASTQ_ALIGN.out.bam.map { meta, bam -> [meta, bam, []] })
             aligned_bam = FGBIO_COPYUMIFROMREADNAME.out.bam
             aligned_bai = FGBIO_COPYUMIFROMREADNAME.out.bai
@@ -264,7 +267,7 @@ workflow FASTQ_PREPROCESS_GATK {
         // Or bams that are specified in the samplesheet.csv when step is prepare_recalibration
         cram_for_markduplicates = params.step == 'mapping' ? bam_mapped : input_sample.map { meta, input, _index -> [meta, input] }
 
-        if (params.step == 'markduplicates' && params.umi_in_read_header) {
+        if (params.step == 'markduplicates' && copy_umi_from_read_name) {
             FGBIO_COPYUMIFROMREADNAME(cram_for_markduplicates.map { meta, bam -> [meta, bam, []] })
             cram_for_markduplicates = FGBIO_COPYUMIFROMREADNAME.out.bam
         }
@@ -306,7 +309,7 @@ workflow FASTQ_PREPROCESS_GATK {
         else if ('sentieon_dedup' in tools) {
             crai_for_markduplicates = params.step == 'mapping'
                 ? bai_mapped
-                : (params.umi_in_read_header ? FGBIO_COPYUMIFROMREADNAME.out.bai : input_sample.map { meta, _input, index -> [meta, index] })
+                : (copy_umi_from_read_name ? FGBIO_COPYUMIFROMREADNAME.out.bai : input_sample.map { meta, _input, index -> [meta, index] })
             BAM_SENTIEON_DEDUP(
                 cram_for_markduplicates,
                 crai_for_markduplicates,

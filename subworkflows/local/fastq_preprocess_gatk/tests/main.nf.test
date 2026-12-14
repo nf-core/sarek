@@ -1,0 +1,303 @@
+nextflow_workflow {
+
+    name "Test Subworkflow FASTQ_PREPROCESS_GATK"
+    script "../main.nf"
+    workflow "FASTQ_PREPROCESS_GATK"
+    config "./nextflow.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "fastq_preprocess_gatk"
+
+    def findArgsFiles = { String dir, String filename ->
+        def found = []
+        new File(dir).eachFileRecurse(groovy.io.FileType.FILES) { f ->
+            if (f.name == filename) {
+                found << f
+            }
+        }
+        return found
+    }
+
+    test("umi_in_read_header with umi_read_structure skips copy and barcode tag - stub") {
+
+        tag "cpu_conda"
+        options "-stub"
+
+        when {
+            params {
+                outdir             = "${outputDir}"
+                step               = 'mapping'
+                split_fastq        = 0
+                umi_in_read_header = true
+                umi_read_structure = '+T +T'
+                tools              = null
+                skip_tools         = 'baserecalibrator,mosdepth,samtools'
+            }
+            workflow {
+                """
+                def input_dir = file("${workDir}/inputs")
+                input_dir.mkdirs()
+                def fq1 = file("\${input_dir}/test_1.fastq.gz")
+                def fq2 = file("\${input_dir}/test_2.fastq.gz")
+                def fasta_file = file("\${input_dir}/genome.fasta")
+                def fai_file = file("\${input_dir}/genome.fasta.fai")
+                def dict_file = file("\${input_dir}/genome.dict")
+                def bwa_dir = file("\${input_dir}/bwa_index")
+                bwa_dir.mkdirs()
+                [fq1, fq2, fasta_file, fai_file, dict_file].each { f -> f.text = '' }
+
+                def meta = [
+                    id: 'test-L1',
+                    patient: 'patient1',
+                    sample: 'test',
+                    sex: 'XX',
+                    status: 0,
+                    data_type: 'fastq_gz',
+                    num_lanes: 1,
+                    size: 1,
+                    sample_lane_id: 'fc.test.L1',
+                    read_group: '"@RG\\\\tID:test\\\\tPU:consensus\\\\tSM:patient1_test\\\\tLB:test\\\\tPL:ILLUMINA"',
+                ]
+
+                input[0]  = channel.of([meta, [fq1, fq2]])
+                input[1]  = channel.empty()
+                input[2]  = channel.of([[id: 'dict'], dict_file]).collect()
+                input[3]  = channel.of([[id: 'fasta'], fasta_file]).collect()
+                input[4]  = channel.of([[id: 'fai'], fai_file]).collect()
+                input[5]  = channel.of([[id: 'bwa'], bwa_dir]).collect()
+                input[6]  = channel.empty()
+                input[7]  = channel.of([[id: 'no_intervals'], []]).collect()
+                input[8]  = channel.empty()
+                input[9]  = channel.empty()
+                input[10] = channel.empty()
+                input[11] = false
+                input[12] = 'bwa-mem'
+                input[13] = 'Adjacency'
+                input[14] = ['baserecalibrator', 'mosdepth', 'samtools']
+                input[15] = []
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().collect { task -> task.name }
+            def args_files = findArgsFiles(workDir, '.gatk4_markduplicates_ext_args.txt')
+            assertAll(
+                { assert tasks.any { name -> name.contains('CALLUMICONSENSUS') } },
+                { assert !tasks.any { name -> name.contains('FGBIO_COPYUMIFROMREADNAME') } },
+                { assert tasks.any { name -> name.contains('GATK4_MARKDUPLICATES') } },
+                { assert args_files.size() == 1 && !args_files[0].text.contains('--BARCODE_TAG RX') }
+            )
+        }
+    }
+
+    test("umi_in_read_header without umi_read_structure runs copy and barcode tag - stub") {
+
+        tag "cpu_conda"
+        options "-stub"
+
+        when {
+            params {
+                outdir             = "${outputDir}"
+                step               = 'mapping'
+                split_fastq        = 0
+                umi_in_read_header = true
+                umi_read_structure = null
+                tools              = null
+                skip_tools         = 'baserecalibrator,mosdepth,samtools'
+            }
+            workflow {
+                """
+                def input_dir = file("${workDir}/inputs")
+                input_dir.mkdirs()
+                def fq1 = file("\${input_dir}/test_1.fastq.gz")
+                def fq2 = file("\${input_dir}/test_2.fastq.gz")
+                def fasta_file = file("\${input_dir}/genome.fasta")
+                def fai_file = file("\${input_dir}/genome.fasta.fai")
+                def dict_file = file("\${input_dir}/genome.dict")
+                def bwa_dir = file("\${input_dir}/bwa_index")
+                bwa_dir.mkdirs()
+                [fq1, fq2, fasta_file, fai_file, dict_file].each { f -> f.text = '' }
+
+                def meta = [
+                    id: 'test-L1',
+                    patient: 'patient1',
+                    sample: 'test',
+                    sex: 'XX',
+                    status: 0,
+                    data_type: 'fastq_gz',
+                    num_lanes: 1,
+                    size: 1,
+                    sample_lane_id: 'fc.test.L1',
+                    read_group: '"@RG\\\\tID:test\\\\tPU:L1\\\\tSM:patient1_test\\\\tLB:test\\\\tPL:ILLUMINA"',
+                ]
+
+                input[0]  = channel.of([meta, [fq1, fq2]])
+                input[1]  = channel.empty()
+                input[2]  = channel.of([[id: 'dict'], dict_file]).collect()
+                input[3]  = channel.of([[id: 'fasta'], fasta_file]).collect()
+                input[4]  = channel.of([[id: 'fai'], fai_file]).collect()
+                input[5]  = channel.of([[id: 'bwa'], bwa_dir]).collect()
+                input[6]  = channel.empty()
+                input[7]  = channel.of([[id: 'no_intervals'], []]).collect()
+                input[8]  = channel.empty()
+                input[9]  = channel.empty()
+                input[10] = channel.empty()
+                input[11] = false
+                input[12] = 'bwa-mem'
+                input[13] = 'Adjacency'
+                input[14] = ['baserecalibrator', 'mosdepth', 'samtools']
+                input[15] = []
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().collect { task -> task.name }
+            def args_files = findArgsFiles(workDir, '.gatk4_markduplicates_ext_args.txt')
+            assertAll(
+                { assert !tasks.any { name -> name.contains('CALLUMICONSENSUS') } },
+                { assert tasks.any { name -> name.contains('FGBIO_COPYUMIFROMREADNAME') } },
+                { assert tasks.any { name -> name.contains('GATK4_MARKDUPLICATES') } },
+                { assert args_files.size() == 1 && args_files[0].text.contains('--BARCODE_TAG RX') }
+            )
+        }
+    }
+
+    test("sentieon_dedup with umi_in_read_header and umi_read_structure skips copy and umi_tag - stub") {
+
+        tag "sentieon"
+        options "-stub"
+
+        when {
+            params {
+                outdir             = "${outputDir}"
+                step               = 'markduplicates'
+                split_fastq        = 0
+                umi_in_read_header = true
+                umi_read_structure = '+T +T'
+                tools              = 'sentieon_dedup'
+                skip_tools         = 'baserecalibrator,mosdepth,samtools'
+            }
+            workflow {
+                """
+                def input_dir = file("${workDir}/inputs")
+                input_dir.mkdirs()
+                def bam_file = file("\${input_dir}/test.bam")
+                def bai_file = file("\${input_dir}/test.bam.bai")
+                def fasta_file = file("\${input_dir}/genome.fasta")
+                def fai_file = file("\${input_dir}/genome.fasta.fai")
+                def dict_file = file("\${input_dir}/genome.dict")
+                [bam_file, bai_file, fasta_file, fai_file, dict_file].each { f -> f.text = '' }
+
+                def meta = [
+                    id: 'test',
+                    patient: 'patient1',
+                    sample: 'test',
+                    sex: 'XX',
+                    status: 0,
+                    data_type: 'bam',
+                ]
+
+                input[0]  = channel.empty()
+                input[1]  = channel.of([meta, bam_file, bai_file])
+                input[2]  = channel.of([[id: 'dict'], dict_file]).collect()
+                input[3]  = channel.of([[id: 'fasta'], fasta_file]).collect()
+                input[4]  = channel.of([[id: 'fai'], fai_file]).collect()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.of([[id: 'no_intervals'], []]).collect()
+                input[8]  = channel.empty()
+                input[9]  = channel.empty()
+                input[10] = channel.empty()
+                input[11] = false
+                input[12] = 'bwa-mem'
+                input[13] = 'Adjacency'
+                input[14] = ['baserecalibrator', 'mosdepth', 'samtools']
+                input[15] = ['sentieon_dedup']
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().collect { task -> task.name }
+            def args_files = findArgsFiles(workDir, '.sentieon_dedup_ext_args2.txt')
+            assertAll(
+                { assert !tasks.any { name -> name.contains('FGBIO_COPYUMIFROMREADNAME') } },
+                { assert tasks.any { name -> name.contains('SENTIEON_DEDUP') } },
+                { assert args_files.size() == 1 && !args_files[0].text.contains('--umi_tag RX') }
+            )
+        }
+    }
+
+    test("sentieon_dedup with umi_in_read_header without umi_read_structure runs copy and umi_tag - stub") {
+
+        tag "sentieon"
+        options "-stub"
+
+        when {
+            params {
+                outdir             = "${outputDir}"
+                step               = 'markduplicates'
+                split_fastq        = 0
+                umi_in_read_header = true
+                umi_read_structure = null
+                tools              = 'sentieon_dedup'
+                skip_tools         = 'baserecalibrator,mosdepth,samtools'
+            }
+            workflow {
+                """
+                def input_dir = file("${workDir}/inputs")
+                input_dir.mkdirs()
+                def bam_file = file("\${input_dir}/test.bam")
+                def bai_file = file("\${input_dir}/test.bam.bai")
+                def fasta_file = file("\${input_dir}/genome.fasta")
+                def fai_file = file("\${input_dir}/genome.fasta.fai")
+                def dict_file = file("\${input_dir}/genome.dict")
+                [bam_file, bai_file, fasta_file, fai_file, dict_file].each { f -> f.text = '' }
+
+                def meta = [
+                    id: 'test',
+                    patient: 'patient1',
+                    sample: 'test',
+                    sex: 'XX',
+                    status: 0,
+                    data_type: 'bam',
+                ]
+
+                input[0]  = channel.empty()
+                input[1]  = channel.of([meta, bam_file, bai_file])
+                input[2]  = channel.of([[id: 'dict'], dict_file]).collect()
+                input[3]  = channel.of([[id: 'fasta'], fasta_file]).collect()
+                input[4]  = channel.of([[id: 'fai'], fai_file]).collect()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.of([[id: 'no_intervals'], []]).collect()
+                input[8]  = channel.empty()
+                input[9]  = channel.empty()
+                input[10] = channel.empty()
+                input[11] = false
+                input[12] = 'bwa-mem'
+                input[13] = 'Adjacency'
+                input[14] = ['baserecalibrator', 'mosdepth', 'samtools']
+                input[15] = ['sentieon_dedup']
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().collect { task -> task.name }
+            def args_files = findArgsFiles(workDir, '.sentieon_dedup_ext_args2.txt')
+            assertAll(
+                { assert tasks.any { name -> name.contains('FGBIO_COPYUMIFROMREADNAME') } },
+                { assert tasks.any { name -> name.contains('SENTIEON_DEDUP') } },
+                { assert args_files.size() == 1 && args_files[0].text.contains('--umi_tag RX') }
+            )
+        }
+    }
+}
