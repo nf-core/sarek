@@ -1,0 +1,82 @@
+nextflow_workflow {
+
+    name "Test Subworkflow BAM_VARIANT_CALLING_GERMLINE_ALL"
+    script "../main.nf"
+    workflow "BAM_VARIANT_CALLING_GERMLINE_ALL"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "bam_variant_calling_germline_all"
+    tag "cpu_conda"
+
+    test("controlfreec and mpileup - runs bcftools mpileup only - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                def stubDir = file("\${workDir}/stub_inputs")
+                stubDir.mkdirs()
+                def normalCram = file("\${stubDir}/normal.cram"); normalCram.text = ''
+                def normalCrai = file("\${stubDir}/normal.cram.crai"); normalCrai.text = ''
+                def fastaFile  = file("\${stubDir}/genome.fasta"); fastaFile.text = ''
+                def faiFile    = file("\${stubDir}/genome.fasta.fai"); faiFile.text = ''
+                def dictFile   = file("\${stubDir}/genome.dict"); dictFile.text = ''
+
+                input[0]  = ['controlfreec', 'mpileup']
+                input[1]  = []
+                input[2]  = channel.empty()
+                input[3]  = channel.of([
+                    [id: 'normal', patient: 'test', sample: 'normal', sex: 'XX', status: 0],
+                    normalCram,
+                    normalCrai
+                ])
+                input[4]  = channel.empty()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = channel.empty()
+                input[9]  = channel.value([[id: 'genome'], dictFile])
+                input[10] = channel.value([[id: 'genome'], fastaFile])
+                input[11] = channel.value([[id: 'genome'], faiFile])
+                input[12] = channel.value([[], 0])
+                input[13] = channel.value([])
+                input[14] = channel.empty()
+                input[15] = channel.empty()
+                input[16] = channel.empty()
+                input[17] = channel.empty()
+                input[18] = channel.empty()
+                input[19] = channel.empty()
+                input[20] = channel.empty()
+                input[21] = channel.empty()
+                input[22] = channel.empty()
+                input[23] = false
+                input[24] = false
+                input[25] = false
+                input[26] = false
+                input[27] = 'variant'
+                input[28] = 'variant'
+                input[29] = 'CONSERVATIVE'
+                input[30] = channel.empty()
+                """
+            }
+        }
+
+        then {
+            def taskNames = workflow.trace.succeeded().collect { it.name }
+            assertAll(
+                { assert workflow.success },
+                { assert taskNames.count { it.startsWith('BAM_VARIANT_CALLING_GERMLINE_ALL:BAM_VARIANT_CALLING_MPILEUP:BCFTOOLS_MPILEUP') } == 1 },
+                { assert taskNames.findAll { it.contains('SAMTOOLS_MPILEUP') }.isEmpty() },
+                { assert workflow.out.vcf_mpileup.size() == 1 },
+                { assert workflow.out.tbi_mpileup.size() == 1 },
+                { assert workflow.out.vcf_all.size() == 1 },
+                { assert workflow.out.tbi_all.size() == 1 }
+            )
+        }
+    }
+}
