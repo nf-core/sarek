@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Fixed
 
+- [#2479](https://github.com/nf-core/sarek/pull/2479) - Fix NCBench workflow job gating, S3 VCF syncing, tool version extraction from `nf_core_sarek_software_mqc_versions.yml`, doubled VCF filenames in `set_ncbench_config.sh`, and Zenodo Bearer auth and error handling in `upload.py` ([#2461](https://github.com/nf-core/sarek/issues/2461))
+
 #### Removed
 
 ## [3.12.0](https://github.com/nf-core/sarek/releases/tag/3.12.0) - Njoatsosvágge
