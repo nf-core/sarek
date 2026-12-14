@@ -1,0 +1,88 @@
+nextflow_pipeline {
+
+    name "Test VEP Phenotypes plugin argument quoting"
+    script "../main.nf"
+    config "./config/vep_phenotypes.config"
+
+    tag "pipeline"
+    tag "pipeline_sarek"
+    tag "cpu"
+
+    def scenarios = [
+        [
+            name: "-profile test --tools vep,merge --vep_phenotypes --phenotypes_include_types 'Gene&Variation' -stub",
+            include_types: 'Gene&Variation',
+            with_file: false,
+            expected_plugin: 'Phenotypes,include_types=Gene&Variation',
+        ],
+        [
+            name: "-profile test --tools vep,merge --vep_phenotypes --phenotypes_file --phenotypes_include_types 'Gene&Variation' -stub",
+            include_types: 'Gene&Variation',
+            with_file: true,
+            expected_plugin: 'Phenotypes,file=phenotypes.gvf,include_types=Gene&Variation',
+        ],
+        [
+            name: "-profile test --tools vep,merge --vep_phenotypes --phenotypes_include_types 'Gene' -stub",
+            include_types: 'Gene',
+            with_file: false,
+            expected_plugin: 'Phenotypes,include_types=Gene',
+        ],
+    ]
+
+    scenarios.each { scenario ->
+        test(scenario.name) {
+
+            options "-output-dir ${outputDir} -stub"
+
+            when {
+                new File("${outputDir}/vep_cache/caenorhabditis_elegans/114_WBcel235").mkdirs()
+                new File("${outputDir}/snpeff_cache/WBcel235.99").mkdirs()
+                def vcfFile = new File("${outputDir}/sample1.strelka.vcf")
+                vcfFile.text = "##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+                def csvFile = new File("${outputDir}/samplesheet.csv")
+                csvFile.text = "patient,sample,vcf\ntest,test,${vcfFile.absolutePath}\n"
+                def phenoFile = null
+                if (scenario.with_file) {
+                    phenoFile = new File("${outputDir}/phenotypes.gvf")
+                    phenoFile.text = "##gff-version 3\n"
+                }
+
+                params {
+                    outdir                   = "${outputDir}"
+                    input                    = csvFile.absolutePath
+                    step                     = 'annotate'
+                    tools                    = 'vep,merge'
+                    skip_tools               = 'multiqc'
+                    vep_cache                = "${outputDir}/vep_cache"
+                    snpeff_cache             = "${outputDir}/snpeff_cache"
+                    vep_phenotypes           = true
+                    phenotypes_file          = phenoFile ? phenoFile.absolutePath : null
+                    phenotypes_include_types = scenario.include_types
+                }
+            }
+
+            then {
+                assert workflow.success
+                def taskNames = workflow.trace.succeeded().collect { it.name }
+                def processes = ['ENSEMBLVEP_VEP', 'VCF_ANNOTATE_MERGE']
+
+                assertAll(
+                    { assert processes.every { proc -> taskNames.any { it.contains(proc) } } },
+                    {
+                        processes.each { proc ->
+                            def exitFile = file("${outputDir}/vep_args/${proc}.exit")
+                            def argsFile = file("${outputDir}/vep_args/${proc}.txt")
+                            assert exitFile.exists()
+                            assert exitFile.text.trim() == '0'
+                            def args = argsFile.readLines()
+                            def pluginIdx = args.indexOf('--plugin')
+                            assert pluginIdx >= 0
+                            assert args[pluginIdx + 1] == scenario.expected_plugin
+                            assert '--vcf' in args
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
