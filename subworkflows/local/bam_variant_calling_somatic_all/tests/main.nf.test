@@ -1,0 +1,156 @@
+nextflow_workflow {
+
+    name "Test Subworkflow BAM_VARIANT_CALLING_SOMATIC_ALL"
+    script "../main.nf"
+    workflow "BAM_VARIANT_CALLING_SOMATIC_ALL"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "bam_variant_calling_somatic_all"
+    tag "msisensorpro"
+
+    test("MSISENSORPRO_MSISOMATIC - no_intervals - stub") {
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+
+            workflow {
+                """
+                def normal_cram = file("${workDir}/normal.cram")
+                def normal_crai = file("${workDir}/normal.cram.crai")
+                def tumor1_cram = file("${workDir}/tumor1.cram")
+                def tumor1_crai = file("${workDir}/tumor1.cram.crai")
+                def tumor2_cram = file("${workDir}/tumor2.cram")
+                def tumor2_crai = file("${workDir}/tumor2.cram.crai")
+                def fasta_file  = file("${workDir}/genome.fasta")
+                def scan_file   = file("${workDir}/msisensor.list")
+                [normal_cram, normal_crai, tumor1_cram, tumor1_crai, tumor2_cram, tumor2_crai, fasta_file, scan_file].each { f -> f.text = '' }
+
+                input[0]  = ['msisensorpro']                                                                                  // tools
+                input[1]  = channel.empty()                                                                                   // bam
+                input[2]  = channel.of(
+                    [[id: 'tumor1_vs_normal', normal_id: 'normal', tumor_id: 'tumor1', patient: 'p1', sex: 'XX'], normal_cram, normal_crai, tumor1_cram, tumor1_crai],
+                    [[id: 'tumor2_vs_normal', normal_id: 'normal', tumor_id: 'tumor2', patient: 'p1', sex: 'XX'], normal_cram, normal_crai, tumor2_cram, tumor2_crai]
+                )                                                                                                             // cram
+                input[3]  = channel.empty()                                                                                   // bwa
+                input[4]  = channel.empty()                                                                                   // cf_chrom_len
+                input[5]  = channel.empty()                                                                                   // chr_files
+                input[6]  = channel.empty()                                                                                   // dbsnp
+                input[7]  = channel.empty()                                                                                   // dbsnp_tbi
+                input[8]  = channel.empty()                                                                                   // dict
+                input[9]  = channel.value([[id: 'genome'], fasta_file])                                                       // fasta
+                input[10] = channel.empty()                                                                                   // fasta_fai
+                input[11] = channel.empty()                                                                                   // force_call_alleles
+                input[12] = channel.empty()                                                                                   // force_call_alleles_tbi
+                input[13] = channel.empty()                                                                                   // germline_resource
+                input[14] = channel.empty()                                                                                   // germline_resource_tbi
+                input[15] = channel.empty()                                                                                   // contamination_resource
+                input[16] = channel.empty()                                                                                   // contamination_resource_tbi
+                input[17] = channel.empty()                                                                                   // intervals
+                input[18] = channel.empty()                                                                                   // intervals_bed_gz_tbi
+                input[19] = channel.value([])                                                                                 // intervals_bed_combined
+                input[20] = channel.empty()                                                                                   // intervals_bed_gz_tbi_combined
+                input[21] = channel.empty()                                                                                   // mappability
+                input[22] = channel.value([scan_file])                                                                        // msisensorpro_scan
+                input[23] = channel.empty()                                                                                   // panel_of_normals
+                input[24] = channel.empty()                                                                                   // panel_of_normals_tbi
+                input[25] = channel.empty()                                                                                   // allele_files
+                input[26] = channel.empty()                                                                                   // loci_files
+                input[27] = channel.empty()                                                                                   // gc_file
+                input[28] = channel.empty()                                                                                   // rt_file
+                input[29] = false                                                                                             // joint_mutect2
+                input[30] = false                                                                                             // wes
+                input[31] = false                                                                                             // contamination_resource_provided
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().findAll { t -> t.name.contains('MSISENSORPRO_MSISOMATIC') }
+            assertAll(
+                { assert tasks.size() == 2 },
+                { assert workflow.out.out_msisensorpro.size() == 2 },
+                { assert workflow.out.out_msisensorpro.collect { meta, report -> [meta.id, file(report).name] }.sort() == [
+                    ['tumor1_vs_normal', 'tumor1_vs_normal'],
+                    ['tumor2_vs_normal', 'tumor2_vs_normal']
+                ] },
+                { assert workflow.out.out_msisensorpro.every { _meta, report -> !new File(file(report).parent, 'intervals.bed').exists() } }
+            )
+        }
+    }
+
+    test("MSISENSORPRO_MSISOMATIC - with intervals - stub") {
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+
+            workflow {
+                """
+                def normal_cram   = file("${workDir}/normal.cram")
+                def normal_crai   = file("${workDir}/normal.cram.crai")
+                def tumor1_cram   = file("${workDir}/tumor1.cram")
+                def tumor1_crai   = file("${workDir}/tumor1.cram.crai")
+                def fasta_file    = file("${workDir}/genome.fasta")
+                def scan_file     = file("${workDir}/msisensor.list")
+                def intervals_bed = file("${workDir}/intervals.bed")
+                [normal_cram, normal_crai, tumor1_cram, tumor1_crai, fasta_file, scan_file].each { f -> f.text = '' }
+                intervals_bed.text = "chr21\\t0\\t1000\\n"
+
+                input[0]  = ['msisensorpro']                                                                                  // tools
+                input[1]  = channel.empty()                                                                                   // bam
+                input[2]  = channel.of(
+                    [[id: 'tumor1_vs_normal', normal_id: 'normal', tumor_id: 'tumor1', patient: 'p1', sex: 'XX'], normal_cram, normal_crai, tumor1_cram, tumor1_crai]
+                )                                                                                                             // cram
+                input[3]  = channel.empty()                                                                                   // bwa
+                input[4]  = channel.empty()                                                                                   // cf_chrom_len
+                input[5]  = channel.empty()                                                                                   // chr_files
+                input[6]  = channel.empty()                                                                                   // dbsnp
+                input[7]  = channel.empty()                                                                                   // dbsnp_tbi
+                input[8]  = channel.empty()                                                                                   // dict
+                input[9]  = channel.value([[id: 'genome'], fasta_file])                                                       // fasta
+                input[10] = channel.empty()                                                                                   // fasta_fai
+                input[11] = channel.empty()                                                                                   // force_call_alleles
+                input[12] = channel.empty()                                                                                   // force_call_alleles_tbi
+                input[13] = channel.empty()                                                                                   // germline_resource
+                input[14] = channel.empty()                                                                                   // germline_resource_tbi
+                input[15] = channel.empty()                                                                                   // contamination_resource
+                input[16] = channel.empty()                                                                                   // contamination_resource_tbi
+                input[17] = channel.empty()                                                                                   // intervals
+                input[18] = channel.empty()                                                                                   // intervals_bed_gz_tbi
+                input[19] = channel.value([intervals_bed])                                                                    // intervals_bed_combined
+                input[20] = channel.empty()                                                                                   // intervals_bed_gz_tbi_combined
+                input[21] = channel.empty()                                                                                   // mappability
+                input[22] = channel.value([scan_file])                                                                        // msisensorpro_scan
+                input[23] = channel.empty()                                                                                   // panel_of_normals
+                input[24] = channel.empty()                                                                                   // panel_of_normals_tbi
+                input[25] = channel.empty()                                                                                   // allele_files
+                input[26] = channel.empty()                                                                                   // loci_files
+                input[27] = channel.empty()                                                                                   // gc_file
+                input[28] = channel.empty()                                                                                   // rt_file
+                input[29] = false                                                                                             // joint_mutect2
+                input[30] = false                                                                                             // wes
+                input[31] = false                                                                                             // contamination_resource_provided
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().findAll { t -> t.name.contains('MSISENSORPRO_MSISOMATIC') }
+            assertAll(
+                { assert tasks.size() == 1 },
+                { assert workflow.out.out_msisensorpro.size() == 1 },
+                { assert workflow.out.out_msisensorpro[0][0].id == 'tumor1_vs_normal' },
+                { assert file(workflow.out.out_msisensorpro[0][1]).name == 'tumor1_vs_normal' },
+                { assert new File(file(workflow.out.out_msisensorpro[0][1]).parent, 'intervals.bed').exists() }
+            )
+        }
+    }
+}

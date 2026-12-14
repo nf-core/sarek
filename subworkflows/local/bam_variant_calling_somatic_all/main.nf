@@ -217,7 +217,9 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
 
     // MSISENSORPRO
     if ('msisensorpro' in tools) {
-        MSISENSORPRO_MSISOMATIC(cram.combine(intervals_bed_combined), fasta, msisensorpro_scan)
+        // Wrap as a 1-element list so combine() always appends a 6th tuple element when intervals_bed_combined is []
+        msisensorpro_intervals = intervals_bed_combined.map { bed -> [bed instanceof List ? (bed ? bed[0] : []) : (bed ?: [])] }
+        MSISENSORPRO_MSISOMATIC(cram.combine(msisensorpro_intervals), fasta, msisensorpro_scan)
 
         out_msisensorpro = out_msisensorpro.mix(MSISENSORPRO_MSISOMATIC.out.output_report)
     }
