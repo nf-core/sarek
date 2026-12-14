@@ -1,0 +1,131 @@
+nextflow_workflow {
+
+    name "Test Subworkflow FASTQ_PREPROCESS_PARABRICKS"
+    script "../main.nf"
+    workflow "FASTQ_PREPROCESS_PARABRICKS"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "fastq_preprocess_parabricks"
+
+    test("FASTQ_PREPROCESS_PARABRICKS - no known sites - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir     = "${outputDir}"
+                skip_tools = 'baserecalibrator'
+            }
+            workflow {
+                """
+                def r1        = file("${workDir}/test_1.fastq.gz"); r1.text = "stub\\n"
+                def r2        = file("${workDir}/test_2.fastq.gz"); r2.text = "stub\\n"
+                def fasta     = file("${workDir}/genome.fasta"); fasta.text = "stub\\n"
+                def fasta_fai = file("${workDir}/genome.fasta.fai"); fasta_fai.text = "stub\\n"
+                def bwa_index = file("${workDir}/bwa_index"); bwa_index.mkdirs()
+
+                input[0]  = channel.of([
+                    [
+                        id: 'test_L1',
+                        patient: 'test',
+                        sample: 'test',
+                        sex: 'XX',
+                        status: 0,
+                        size: 1,
+                        num_lanes: 1,
+                        sample_lane_id: 'test_L1',
+                        single_end: false,
+                        data_type: 'fastq',
+                    ],
+                    [r1, r2],
+                ])
+                input[1]  = channel.value([[id: 'fasta'], fasta])
+                input[2]  = channel.value([[id: 'fai'], fasta_fai])
+                input[3]  = channel.value([[id: 'bwa'], bwa_index])
+                input[4]  = channel.value([])
+                input[5]  = channel.value([]).concat(channel.value([])).collect()
+                input[6]  = channel.value([]).concat(channel.value([])).collect()
+                input[7]  = true
+                input[8]  = false
+                input[9]  = false
+                input[10] = "${outputDir}"
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().any { task -> task.name.contains('PARABRICKS_FQ2BAM') } },
+                { assert !workflow.trace.succeeded().any { task -> task.name.contains('PARABRICKS_APPLYBQSR') } },
+                { assert workflow.out.cram.size() == 1 },
+                { assert workflow.out.cram[0][0].id == 'test' },
+                { assert workflow.out.cram[0][0].data_type == 'cram' },
+                { assert workflow.out.cram[0][1].toString().endsWith('test.cram') },
+                { assert workflow.out.cram[0][2].toString().endsWith('test.cram.crai') },
+            )
+        }
+    }
+
+    test("FASTQ_PREPROCESS_PARABRICKS - with dbsnp - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                def r1        = file("${workDir}/test_1.fastq.gz"); r1.text = "stub\\n"
+                def r2        = file("${workDir}/test_2.fastq.gz"); r2.text = "stub\\n"
+                def fasta     = file("${workDir}/genome.fasta"); fasta.text = "stub\\n"
+                def fasta_fai = file("${workDir}/genome.fasta.fai"); fasta_fai.text = "stub\\n"
+                def bwa_index = file("${workDir}/bwa_index"); bwa_index.mkdirs()
+                def dbsnp     = file("${workDir}/dbsnp.vcf.gz"); dbsnp.text = "stub\\n"
+                def dbsnp_tbi = file("${workDir}/dbsnp.vcf.gz.tbi"); dbsnp_tbi.text = "stub\\n"
+
+                input[0]  = channel.of([
+                    [
+                        id: 'test_L1',
+                        patient: 'test',
+                        sample: 'test',
+                        sex: 'XX',
+                        status: 0,
+                        size: 1,
+                        num_lanes: 1,
+                        sample_lane_id: 'test_L1',
+                        single_end: false,
+                        data_type: 'fastq',
+                    ],
+                    [r1, r2],
+                ])
+                input[1]  = channel.value([[id: 'fasta'], fasta])
+                input[2]  = channel.value([[id: 'fai'], fasta_fai])
+                input[3]  = channel.value([[id: 'bwa'], bwa_index])
+                input[4]  = channel.value([])
+                input[5]  = channel.fromPath(dbsnp).collect().concat(channel.value([])).collect()
+                input[6]  = channel.fromPath(dbsnp_tbi).collect().concat(channel.value([])).collect()
+                input[7]  = false
+                input[8]  = false
+                input[9]  = false
+                input[10] = "${outputDir}"
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().any { task -> task.name.contains('PARABRICKS_FQ2BAM') } },
+                { assert workflow.trace.succeeded().any { task -> task.name.contains('PARABRICKS_APPLYBQSR') } },
+                { assert workflow.out.cram.size() == 1 },
+                { assert workflow.out.cram[0][0].id == 'test' },
+                { assert workflow.out.cram[0][0].data_type == 'cram' },
+                { assert workflow.out.cram[0][1].toString().endsWith('test.bqsr.cram') },
+                { assert workflow.out.cram[0][2].toString().endsWith('test.bqsr.cram.crai') },
+            )
+        }
+    }
+}

@@ -51,8 +51,9 @@ workflow FASTQ_PREPROCESS_PARABRICKS {
         .map { files -> files ? [['id': 'intervals'], files] : [['id': 'no_intervals'], []] }
 
     ch_known_sites_plus_tbi = ch_known_sites
+        .ifEmpty([])
         .map { vcfs -> [[id: vcfs ? 'known_sites' : 'no_known_sites'], vcfs] }
-        .combine(ch_known_sites_tbi.map { tbis -> [tbis] })
+        .combine(ch_known_sites_tbi.ifEmpty([]).map { tbis -> [tbis] })
         .first()
 
     PARABRICKS_FQ2BAM(
