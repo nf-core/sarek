@@ -1,0 +1,244 @@
+nextflow_workflow {
+
+    name "Test Subworkflow VCF_VARLOCIRAPTOR_SOMATIC"
+    script "../main.nf"
+    workflow "VCF_VARLOCIRAPTOR_SOMATIC"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "vcf_varlociraptor_somatic"
+    tag "varlociraptor"
+
+    test("VCF_VARLOCIRAPTOR_SOMATIC - freebayes multi-tumour shared normal - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir                   = "$outputDir"
+                varlociraptor_chunk_size = 2
+            }
+            workflow {
+                """
+                def inputs_dir = file("${workDir}/inputs")
+                inputs_dir.mkdirs()
+
+                def n1_cram = file("${workDir}/inputs/N1.cram"); n1_cram.text = ""
+                def n1_crai = file("${workDir}/inputs/N1.cram.crai"); n1_crai.text = ""
+                def t1_cram = file("${workDir}/inputs/T1.cram"); t1_cram.text = ""
+                def t1_crai = file("${workDir}/inputs/T1.cram.crai"); t1_crai.text = ""
+                def t2_cram = file("${workDir}/inputs/T2.cram"); t2_cram.text = ""
+                def t2_crai = file("${workDir}/inputs/T2.cram.crai"); t2_crai.text = ""
+                def fasta = file("${workDir}/inputs/genome.fasta"); fasta.text = ""
+                def fai = file("${workDir}/inputs/genome.fasta.fai"); fai.text = ""
+                def t1_vcf = file("${workDir}/inputs/T1_vs_N1.freebayes.vcf"); t1_vcf.text = ""
+                def t2_vcf = file("${workDir}/inputs/T2_vs_N1.freebayes.vcf"); t2_vcf.text = ""
+                def n1_vcf = file("${workDir}/inputs/N1.freebayes.vcf"); n1_vcf.text = ""
+                def n1_hc_vcf = file("${workDir}/inputs/N1.haplotypecaller.vcf"); n1_hc_vcf.text = ""
+
+                def meta_t1 = [id: 'T1_vs_N1', normal_id: 'N1', tumor_id: 'T1', patient: 'P1', sex: 'XX', contamination: 0.05]
+                def meta_t2 = [id: 'T2_vs_N1', normal_id: 'N1', tumor_id: 'T2', patient: 'P1', sex: 'XX', contamination: 0.15]
+
+                input[0] = channel.of(
+                    [meta_t1, n1_cram, n1_crai, t1_cram, t1_crai],
+                    [meta_t2, n1_cram, n1_crai, t2_cram, t2_crai],
+                )
+                input[1] = channel.of([[id: 'fasta'], fasta])
+                input[2] = channel.of([[id: 'fai'], fai])
+                input[3] = channel.fromPath("${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect()
+                input[4] = channel.of(
+                    [meta_t1 + [variantcaller: 'freebayes'], t1_vcf],
+                    [meta_t2 + [variantcaller: 'freebayes'], t2_vcf],
+                )
+                input[5] = channel.of(
+                    [[id: 'N1', patient: 'P1', sample: 'N1', sex: 'XX', status: 0, variantcaller: 'freebayes'], n1_vcf],
+                    [[id: 'N1', patient: 'P1', sample: 'N1', sex: 'XX', status: 0, variantcaller: 'haplotypecaller'], n1_hc_vcf],
+                )
+                input[6] = params.varlociraptor_chunk_size
+                input[7] = 'somatic_tumor_high somatic_tumor_low'
+                input[8] = 0.05
+                """
+            }
+        }
+
+        then {
+            def vcfs = workflow.out.vcf.sort { entry -> entry[0].id }
+            def tbis = workflow.out.tbi.sort { entry -> entry[0].id }
+            def succeeded = workflow.trace.succeeded()
+
+            assertAll(
+                { assert workflow.success },
+                { assert vcfs.size() == 2 },
+                { assert tbis.size() == 2 },
+                { assert vcfs[0][0].id == 'T1_vs_N1' },
+                { assert vcfs[0][0].tumor_id == 'T1' },
+                { assert vcfs[0][0].normal_id == 'N1' },
+                { assert vcfs[0][0].patient == 'P1' },
+                { assert vcfs[0][0].variantcaller == 'freebayes' },
+                { assert vcfs[0][0].contamination == 0.05 },
+                { assert file(vcfs[0][1]).name == 'T1_vs_N1.freebayes.somatic.varlociraptor.vcf.gz' },
+                { assert vcfs[1][0].id == 'T2_vs_N1' },
+                { assert vcfs[1][0].tumor_id == 'T2' },
+                { assert vcfs[1][0].normal_id == 'N1' },
+                { assert vcfs[1][0].patient == 'P1' },
+                { assert vcfs[1][0].variantcaller == 'freebayes' },
+                { assert vcfs[1][0].contamination == 0.15 },
+                { assert file(vcfs[1][1]).name == 'T2_vs_N1.freebayes.somatic.varlociraptor.vcf.gz' },
+                { assert tbis.collect { entry -> entry[0].id } == ['T1_vs_N1', 'T2_vs_N1'] },
+                { assert succeeded.findAll { task -> task.name.contains('FILL_SCENARIO_FILE') }.size() == 2 },
+                { assert succeeded.findAll { task -> task.name.contains('MERGE_GERMLINE_SOMATIC_VCFS') }.size() == 2 },
+                { assert succeeded.findAll { task -> task.name.contains('PREPROCESS_NORMAL') }.size() == 4 },
+                { assert succeeded.findAll { task -> task.name.contains('PREPROCESS_TUMOR') }.size() == 4 },
+                { assert succeeded.findAll { task -> task.name.contains('VARLOCIRAPTOR_CALLVARIANTS') }.size() == 4 },
+                { assert succeeded.findAll { task -> task.name.contains('CONCAT_CALLED_CHUNKS') }.size() == 2 },
+            )
+        }
+    }
+
+    test("VCF_VARLOCIRAPTOR_SOMATIC - strelka multi-tumour shared normal - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir                   = "$outputDir"
+                varlociraptor_chunk_size = 2
+            }
+            workflow {
+                """
+                def inputs_dir = file("${workDir}/inputs")
+                inputs_dir.mkdirs()
+
+                def n1_cram = file("${workDir}/inputs/N1.cram"); n1_cram.text = ""
+                def n1_crai = file("${workDir}/inputs/N1.cram.crai"); n1_crai.text = ""
+                def t1_cram = file("${workDir}/inputs/T1.cram"); t1_cram.text = ""
+                def t1_crai = file("${workDir}/inputs/T1.cram.crai"); t1_crai.text = ""
+                def t2_cram = file("${workDir}/inputs/T2.cram"); t2_cram.text = ""
+                def t2_crai = file("${workDir}/inputs/T2.cram.crai"); t2_crai.text = ""
+                def fasta = file("${workDir}/inputs/genome.fasta"); fasta.text = ""
+                def fai = file("${workDir}/inputs/genome.fasta.fai"); fai.text = ""
+                def t1_snvs = file("${workDir}/inputs/T1_vs_N1.strelka.somatic_snvs.vcf"); t1_snvs.text = ""
+                def t1_indels = file("${workDir}/inputs/T1_vs_N1.strelka.somatic_indels.vcf"); t1_indels.text = ""
+                def t2_snvs = file("${workDir}/inputs/T2_vs_N1.strelka.somatic_snvs.vcf"); t2_snvs.text = ""
+                def t2_indels = file("${workDir}/inputs/T2_vs_N1.strelka.somatic_indels.vcf"); t2_indels.text = ""
+                def n1_vcf = file("${workDir}/inputs/N1.strelka.vcf"); n1_vcf.text = ""
+
+                def meta_t1 = [id: 'T1_vs_N1', normal_id: 'N1', tumor_id: 'T1', patient: 'P1', sex: 'XX', contamination: 0.05]
+                def meta_t2 = [id: 'T2_vs_N1', normal_id: 'N1', tumor_id: 'T2', patient: 'P1', sex: 'XX', contamination: 0.15]
+
+                input[0] = channel.of(
+                    [meta_t1, n1_cram, n1_crai, t1_cram, t1_crai],
+                    [meta_t2, n1_cram, n1_crai, t2_cram, t2_crai],
+                )
+                input[1] = channel.of([[id: 'fasta'], fasta])
+                input[2] = channel.of([[id: 'fai'], fai])
+                input[3] = channel.fromPath("${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect()
+                input[4] = channel.of(
+                    [meta_t1 + [variantcaller: 'strelka'], t1_snvs],
+                    [meta_t1 + [variantcaller: 'strelka'], t1_indels],
+                    [meta_t2 + [variantcaller: 'strelka'], t2_snvs],
+                    [meta_t2 + [variantcaller: 'strelka'], t2_indels],
+                )
+                input[5] = channel.of(
+                    [[id: 'N1', patient: 'P1', sample: 'N1', sex: 'XX', status: 0, variantcaller: 'strelka'], n1_vcf],
+                )
+                input[6] = params.varlociraptor_chunk_size
+                input[7] = 'somatic_tumor_high somatic_tumor_low'
+                input[8] = 0.05
+                """
+            }
+        }
+
+        then {
+            def vcfs = workflow.out.vcf.sort { entry -> entry[0].id }
+            def tbis = workflow.out.tbi.sort { entry -> entry[0].id }
+            def succeeded = workflow.trace.succeeded()
+
+            assertAll(
+                { assert workflow.success },
+                { assert vcfs.size() == 2 },
+                { assert tbis.size() == 2 },
+                { assert vcfs[0][0].id == 'T1_vs_N1' },
+                { assert vcfs[0][0].tumor_id == 'T1' },
+                { assert vcfs[0][0].variantcaller == 'strelka' },
+                { assert file(vcfs[0][1]).name == 'T1_vs_N1.strelka.somatic.varlociraptor.vcf.gz' },
+                { assert vcfs[1][0].id == 'T2_vs_N1' },
+                { assert vcfs[1][0].tumor_id == 'T2' },
+                { assert vcfs[1][0].variantcaller == 'strelka' },
+                { assert file(vcfs[1][1]).name == 'T2_vs_N1.strelka.somatic.varlociraptor.vcf.gz' },
+                { assert tbis.collect { entry -> entry[0].id } == ['T1_vs_N1', 'T2_vs_N1'] },
+                { assert succeeded.findAll { task -> task.name.contains('CONCAT_SOMATIC_STRELKA') }.size() == 2 },
+                { assert succeeded.findAll { task -> task.name.contains('MERGE_GERMLINE_SOMATIC_VCFS') }.size() == 2 },
+                { assert succeeded.findAll { task -> task.name.contains('PREPROCESS_NORMAL') }.size() == 4 },
+                { assert succeeded.findAll { task -> task.name.contains('VARLOCIRAPTOR_CALLVARIANTS') }.size() == 4 },
+            )
+        }
+    }
+
+    test("VCF_VARLOCIRAPTOR_SOMATIC - unmatched somatic multi-tumour shared normal - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir                   = "$outputDir"
+                varlociraptor_chunk_size = 2
+            }
+            workflow {
+                """
+                def inputs_dir = file("${workDir}/inputs")
+                inputs_dir.mkdirs()
+
+                def n1_cram = file("${workDir}/inputs/N1.cram"); n1_cram.text = ""
+                def n1_crai = file("${workDir}/inputs/N1.cram.crai"); n1_crai.text = ""
+                def t1_cram = file("${workDir}/inputs/T1.cram"); t1_cram.text = ""
+                def t1_crai = file("${workDir}/inputs/T1.cram.crai"); t1_crai.text = ""
+                def t2_cram = file("${workDir}/inputs/T2.cram"); t2_cram.text = ""
+                def t2_crai = file("${workDir}/inputs/T2.cram.crai"); t2_crai.text = ""
+                def fasta = file("${workDir}/inputs/genome.fasta"); fasta.text = ""
+                def fai = file("${workDir}/inputs/genome.fasta.fai"); fai.text = ""
+                def t1_vcf = file("${workDir}/inputs/T1_vs_N1.mutect2.vcf"); t1_vcf.text = ""
+                def t2_vcf = file("${workDir}/inputs/T2_vs_N1.mutect2.vcf"); t2_vcf.text = ""
+
+                def meta_t1 = [id: 'T1_vs_N1', normal_id: 'N1', tumor_id: 'T1', patient: 'P1', sex: 'XX', contamination: 0.05]
+                def meta_t2 = [id: 'T2_vs_N1', normal_id: 'N1', tumor_id: 'T2', patient: 'P1', sex: 'XX', contamination: 0.15]
+
+                input[0] = channel.of(
+                    [meta_t1, n1_cram, n1_crai, t1_cram, t1_crai],
+                    [meta_t2, n1_cram, n1_crai, t2_cram, t2_crai],
+                )
+                input[1] = channel.of([[id: 'fasta'], fasta])
+                input[2] = channel.of([[id: 'fai'], fai])
+                input[3] = channel.fromPath("${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect()
+                input[4] = channel.of(
+                    [meta_t1 + [variantcaller: 'mutect2'], t1_vcf],
+                    [meta_t2 + [variantcaller: 'mutect2'], t2_vcf],
+                )
+                input[5] = channel.empty()
+                input[6] = params.varlociraptor_chunk_size
+                input[7] = 'somatic_tumor_high somatic_tumor_low'
+                input[8] = 0.05
+                """
+            }
+        }
+
+        then {
+            def vcfs = workflow.out.vcf.sort { entry -> entry[0].id }
+            def tbis = workflow.out.tbi.sort { entry -> entry[0].id }
+            def succeeded = workflow.trace.succeeded()
+
+            assertAll(
+                { assert workflow.success },
+                { assert vcfs.size() == 2 },
+                { assert tbis.size() == 2 },
+                { assert vcfs[0][0].id == 'T1_vs_N1' },
+                { assert vcfs[0][0].tumor_id == 'T1' },
+                { assert vcfs[1][0].id == 'T2_vs_N1' },
+                { assert vcfs[1][0].tumor_id == 'T2' },
+                { assert succeeded.findAll { task -> task.name.contains('MERGE_GERMLINE_SOMATIC_VCFS') }.size() == 0 },
+                { assert succeeded.findAll { task -> task.name.contains('PREPROCESS_NORMAL') }.size() == 4 },
+                { assert succeeded.findAll { task -> task.name.contains('VARLOCIRAPTOR_CALLVARIANTS') }.size() == 4 },
+            )
+        }
+    }
+}
