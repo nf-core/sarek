@@ -1,0 +1,177 @@
+nextflow_pipeline {
+
+    name "Test VEP Condel staging, config, and schema"
+    script "../main.nf"
+
+    tag "pipeline"
+    tag "pipeline_sarek"
+    tag "cpu_conda"
+
+    def createFixtures = { String baseWorkDir ->
+        def fixtureDir  = new File("${baseWorkDir}/fixtures")
+        def condelDir   = new File(fixtureDir, "my_condel_dir")
+        def vepCache    = new File(fixtureDir, "vep_cache")
+        def snpeffCache = new File(fixtureDir, "snpeff_cache")
+        new File(vepCache, "caenorhabditis_elegans/114_WBcel235").mkdirs()
+        new File(snpeffCache, "WBcel235.99").mkdirs()
+        condelDir.mkdirs()
+
+        def condelConf = new File(condelDir, "condel_SP.conf")
+        condelConf.text = "cutoff.humvar.dir='.'\n"
+        def vcfFile = new File(fixtureDir, "test.vcf")
+        vcfFile.text = "##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\nchr1\t100\t.\tA\tG\t.\tPASS\t.\n"
+        def fastaFile = new File(fixtureDir, "genome.fasta")
+        fastaFile.text = ">chr1\nACGTACGT\n"
+        def faiFile = new File(fixtureDir, "genome.fasta.fai")
+        faiFile.text = "chr1\t8\t6\t8\t9\n"
+        def csvFile = new File(fixtureDir, "samplesheet.csv")
+        csvFile.text = "patient,sample,vcf\ntest,test,${vcfFile.absolutePath}\n"
+
+        return [
+            condelDir  : condelDir,
+            condelConf : condelConf,
+            vepCache   : vepCache,
+            snpeffCache: snpeffCache,
+            fastaFile  : fastaFile,
+            faiFile    : faiFile,
+            csvFile    : csvFile,
+        ]
+    }
+
+    test("Stages condel_config directory and passes staged basename to VEP and merge - stub") {
+
+        options "-c ${workDir}/inspect_args.config -output-dir ${outputDir} -stub"
+
+        when {
+            def fixtures = createFixtures("${workDir}")
+
+            new File("${workDir}/inspect_args.config").text = '''
+                process {
+                    withName: 'NFCORE_SAREK:SAREK:VCF_ANNOTATE_ALL:(ENSEMBLVEP_VEP|VCF_ANNOTATE_MERGE)' {
+                        afterScript = { "printf '%s\\n' '${task.ext.args.replace("'", "'\\\\''")}' > .rendered_ext_args.txt" }
+                    }
+                }
+            '''.stripIndent()
+
+            params {
+                outdir                   = "${outputDir}"
+                input                    = fixtures.csvFile.absolutePath
+                step                     = 'annotate'
+                tools                    = 'vep,merge'
+                skip_tools               = 'multiqc'
+                genome                   = null
+                fasta                    = fixtures.fastaFile.absolutePath
+                fasta_fai                = fixtures.faiFile.absolutePath
+                bcftools_annotations     = null
+                bcftools_annotations_tbi = null
+                bcftools_header_lines    = null
+                vep_cache                = fixtures.vepCache.absolutePath
+                vep_cache_version        = 114
+                vep_genome               = 'WBcel235'
+                vep_species              = 'caenorhabditis_elegans'
+                snpeff_cache             = fixtures.snpeffCache.absolutePath
+                snpeff_db                = 'WBcel235.99'
+                vep_condel               = true
+                condel_config            = fixtures.condelDir.absolutePath
+            }
+        }
+
+        then {
+            assert workflow.success
+            def traceFile = new File(new File("${workDir}").parentFile, 'meta/trace.csv')
+            def traceRows = traceFile.readLines().drop(1).collect { it.split('\t') }
+            def workDirFor = { String processName ->
+                def row = traceRows.find { it[3].contains(processName) }
+                assert row != null : "Process ${processName} not found in trace"
+                def (prefix, suffix) = row[1].split('/')
+                new File("${workDir}/${prefix}").listFiles().find { it.name.startsWith(suffix) }
+            }
+
+            def condelAbsPath = new File("${workDir}/fixtures/my_condel_dir").absolutePath
+            def vepWorkDir    = workDirFor('VCF_ANNOTATE_ALL:ENSEMBLVEP_VEP')
+            def mergeWorkDir  = workDirFor('VCF_ANNOTATE_ALL:VCF_ANNOTATE_MERGE')
+            def vepArgs       = new File(vepWorkDir, '.rendered_ext_args.txt').text
+            def mergeArgs     = new File(mergeWorkDir, '.rendered_ext_args.txt').text
+
+            assertAll(
+                { assert new File(vepWorkDir, 'my_condel_dir/condel_SP.conf').exists() },
+                { assert new File(mergeWorkDir, 'my_condel_dir/condel_SP.conf').exists() },
+                { assert vepArgs.contains('--plugin Condel,my_condel_dir,b') },
+                { assert !vepArgs.contains(condelAbsPath) },
+                { assert mergeArgs.contains('--plugin Condel,my_condel_dir,b') },
+                { assert !mergeArgs.contains(condelAbsPath) }
+            )
+        }
+    }
+
+    test("Fails fast when vep_condel is enabled without condel_config") {
+
+        tag "failure"
+        options "-output-dir ${outputDir} -stub"
+
+        when {
+            def fixtures = createFixtures("${workDir}")
+
+            params {
+                outdir                   = "${outputDir}"
+                input                    = fixtures.csvFile.absolutePath
+                step                     = 'annotate'
+                tools                    = 'vep'
+                skip_tools               = 'multiqc'
+                genome                   = null
+                fasta                    = fixtures.fastaFile.absolutePath
+                fasta_fai                = fixtures.faiFile.absolutePath
+                bcftools_annotations     = null
+                bcftools_annotations_tbi = null
+                bcftools_header_lines    = null
+                vep_cache                = fixtures.vepCache.absolutePath
+                vep_cache_version        = 114
+                vep_genome               = 'WBcel235'
+                vep_species              = 'caenorhabditis_elegans'
+                vep_condel               = true
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def output = (workflow.stdout + workflow.stderr).join('\n')
+            assert output.contains('--vep_condel requires --condel_config')
+        }
+    }
+
+    test("Rejects a file path for condel_config in schema validation") {
+
+        tag "failure"
+        options "-output-dir ${outputDir} -stub"
+
+        when {
+            def fixtures = createFixtures("${workDir}")
+
+            params {
+                outdir                   = "${outputDir}"
+                input                    = fixtures.csvFile.absolutePath
+                step                     = 'annotate'
+                tools                    = 'vep'
+                skip_tools               = 'multiqc'
+                genome                   = null
+                fasta                    = fixtures.fastaFile.absolutePath
+                fasta_fai                = fixtures.faiFile.absolutePath
+                bcftools_annotations     = null
+                bcftools_annotations_tbi = null
+                bcftools_header_lines    = null
+                vep_cache                = fixtures.vepCache.absolutePath
+                vep_cache_version        = 114
+                vep_genome               = 'WBcel235'
+                vep_species              = 'caenorhabditis_elegans'
+                vep_condel               = true
+                condel_config            = fixtures.condelConf.absolutePath
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def output = (workflow.stdout + workflow.stderr).join('\n')
+            assert output.contains('is not a directory, but a file')
+        }
+    }
+}
