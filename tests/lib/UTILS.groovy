@@ -16,6 +16,7 @@ class UTILS {
         def snapshot_ignore_list = [
             "Check script",
             "Creating env using",
+            "Failed to render execution",
             "Got an interrupted exception while taking agent result",
             "Pulling Singularity image",
             "Staging foreign file",

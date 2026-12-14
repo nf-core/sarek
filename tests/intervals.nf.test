@@ -66,8 +66,8 @@ nextflow_pipeline {
             ],
             failure: true,
             snapshot_include: 'past their contig',
-            // Whether a running task gets killed, whether the reports render, and which tasks publish before the run is cancelled, depends on timing
-            snapshot_ignore: ['Killing running tasks', 'Failed to render'],
+            // Whether a running task gets killed and which tasks publish before the run is cancelled, depends on timing
+            snapshot_ignore: 'Killing running tasks',
             ignoreFileListing: true,
         ],
         [
