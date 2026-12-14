@@ -146,11 +146,10 @@
             "No VCF files",
             "No warnings",
             [
-                "  --use_gatk_spark with 'markduplicates' is not compatible with --save_mapped.",
                 "  --use_gatk_spark with 'markduplicates' is not compatible with --save_mapped."
             ]
         ],
-        "timestamp": "2026-12-14T15:18:42.735191672",
+        "timestamp": "2026-12-14T15:36:00.660970925",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.0"
