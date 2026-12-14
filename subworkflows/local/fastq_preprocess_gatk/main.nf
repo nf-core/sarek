@@ -68,6 +68,7 @@ workflow FASTQ_PREPROCESS_GATK {
 
     // To gather all QC reports for MultiQC
     reports = channel.empty()
+    mapped_alignment = channel.empty()
 
     // PREPROCESSING
 
@@ -237,17 +238,19 @@ workflow FASTQ_PREPROCESS_GATK {
         // gatk4 markduplicates can handle multiple bams as input, so no need to merge/index here
         // Except if and only if save_mapped or (skipping markduplicates and sentieon-dedup)
         if (params.save_mapped || (('markduplicates' in skip_tools) && 'sentieon_dedup' !in tools)) {
-            // bams are merged (when multiple lanes from the same sample), indexed and then converted to cram
+            // bams are merged (when multiple lanes from the same sample) and indexed
             BAM_MERGE_INDEX_SAMTOOLS(bam_mapped)
 
-            BAM_TO_CRAM_MAPPING(BAM_MERGE_INDEX_SAMTOOLS.out.bam_bai, fasta.combine(fasta_fai).map { meta, fasta_, _meta_fai, fai -> [meta, fasta_, fai] }.collect())
-            // Create CSV to restart from this step
             if (save_output_as_bam) {
-                CHANNEL_ALIGN_CREATE_CSV(BAM_MERGE_INDEX_SAMTOOLS.out.bam_bai, params.outdir, save_output_as_bam, false)
+                mapped_alignment = BAM_MERGE_INDEX_SAMTOOLS.out.bam_bai
             }
             else {
-                CHANNEL_ALIGN_CREATE_CSV(BAM_TO_CRAM_MAPPING.out.cram.join(BAM_TO_CRAM_MAPPING.out.crai, failOnDuplicate: true, failOnMismatch: true), params.outdir, save_output_as_bam, false)
+                BAM_TO_CRAM_MAPPING(BAM_MERGE_INDEX_SAMTOOLS.out.bam_bai, fasta.combine(fasta_fai).map { meta, fasta_, _meta_fai, fai -> [meta, fasta_, fai] }.collect())
+                mapped_alignment = BAM_TO_CRAM_MAPPING.out.cram.join(BAM_TO_CRAM_MAPPING.out.crai, failOnDuplicate: true, failOnMismatch: true)
             }
+
+            // Create CSV to restart from this step
+            CHANNEL_ALIGN_CREATE_CSV(mapped_alignment, params.outdir, save_output_as_bam, false)
         }
     }
 
@@ -278,7 +281,7 @@ workflow FASTQ_PREPROCESS_GATK {
 
         if ('markduplicates' in skip_tools && 'sentieon_dedup' !in tools) {
             if (params.step == 'mapping') {
-                cram_skip_markduplicates = BAM_TO_CRAM_MAPPING.out.cram.join(BAM_TO_CRAM_MAPPING.out.crai, failOnDuplicate: true, failOnMismatch: true)
+                cram_skip_markduplicates = mapped_alignment
             }
             else {
                 cram_skip_markduplicates = channel.empty().mix(input_sample)

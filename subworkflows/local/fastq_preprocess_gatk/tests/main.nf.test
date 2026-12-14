@@ -1,0 +1,203 @@
+nextflow_workflow {
+
+    name "Test Subworkflow FASTQ_PREPROCESS_GATK"
+    script "../main.nf"
+    workflow "FASTQ_PREPROCESS_GATK"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "fastq_preprocess_gatk"
+
+    test("mapping - skip markduplicates - save_output_as_bam true - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir             = "${outputDir}"
+                step               = 'mapping'
+                aligner            = 'bwa-mem'
+                split_fastq        = 0
+                save_output_as_bam = true
+                skip_tools         = 'markduplicates'
+                tools              = ''
+            }
+            workflow {
+                """
+                def r1   = file("${workDir}/test_1.fastq.gz"); r1.text = ""
+                def r2   = file("${workDir}/test_2.fastq.gz"); r2.text = ""
+                def fa   = file("${workDir}/genome.fasta"); fa.text = ""
+                def fai  = file("${workDir}/genome.fasta.fai"); fai.text = ""
+                def dict = file("${workDir}/genome.dict"); dict.text = ""
+                def vcf  = file("${workDir}/known.vcf.gz"); vcf.text = ""
+                def tbi  = file("${workDir}/known.vcf.gz.tbi"); tbi.text = ""
+                def idx  = file("${workDir}/bwa_index"); idx.mkdirs()
+
+                input[0]  = channel.of([[id: 'test-test_L1', patient: 'test', sample: 'test', sex: 'XX', status: 0, lane: 'L1', num_lanes: 1, size: 1, data_type: 'fastq_gz', read_group: '"@RG\\tID:test_L1\\tSM:test"'], [r1, r2]])
+                input[1]  = channel.empty()
+                input[2]  = channel.value([[id: 'dict'], dict])
+                input[3]  = channel.value([[id: 'fasta'], fa])
+                input[4]  = channel.value([[id: 'fai'], fai])
+                input[5]  = channel.value([[id: 'bwa'], idx])
+                input[6]  = channel.value([[], 0])
+                input[7]  = channel.value([[id: 'null'], []])
+                input[8]  = channel.value([vcf])
+                input[9]  = channel.value([tbi])
+                input[10] = []
+                input[11] = true
+                input[12] = 'bwa-mem'
+                input[13] = 'Adjacency'
+                input[14] = ['markduplicates']
+                input[15] = []
+                """
+            }
+        }
+
+        then {
+            def task_names = workflow.trace.succeeded()*.name
+            def mapped_csv = file("${params.outdir}/csv/mapped.csv")
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.cram_variant_calling.size() == 1 },
+                { assert workflow.out.cram_variant_calling[0][1].toString().endsWith('.bam') },
+                { assert workflow.out.cram_variant_calling[0][2].toString().endsWith('.bai') },
+                { assert !task_names.any { it.contains('BAM_TO_CRAM_MAPPING') } },
+                { assert task_names.any { it.contains('INDEX_MERGE_BAM') } },
+                { assert task_names.any { it.contains('CRAM_QC_NO_MD:SAMTOOLS_STATS') } },
+                { assert task_names.any { it.contains('CRAM_QC_NO_MD:MOSDEPTH') } },
+                { assert task_names.any { it.contains('GATK4_BASERECALIBRATOR') } },
+                { assert task_names.any { it.contains('GATK4_APPLYBQSR') } },
+                { assert mapped_csv.exists() },
+                { assert mapped_csv.text.contains('patient,sex,status,sample,bam,bai') },
+                { assert mapped_csv.text.contains('test.sorted.bam,') },
+                { assert file("${params.outdir}/preprocessing/mapped/test/test.sorted.bam").exists() },
+                { assert file("${params.outdir}/preprocessing/mapped/test/test.sorted.bam.bai").exists() }
+            )
+        }
+    }
+
+    test("mapping - skip markduplicates and baserecalibrator - save_output_as_bam true - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir             = "${outputDir}"
+                step               = 'mapping'
+                aligner            = 'bwa-mem'
+                split_fastq        = 0
+                save_output_as_bam = true
+                skip_tools         = 'markduplicates,baserecalibrator'
+                tools              = ''
+            }
+            workflow {
+                """
+                def r1   = file("${workDir}/test_1.fastq.gz"); r1.text = ""
+                def r2   = file("${workDir}/test_2.fastq.gz"); r2.text = ""
+                def fa   = file("${workDir}/genome.fasta"); fa.text = ""
+                def fai  = file("${workDir}/genome.fasta.fai"); fai.text = ""
+                def dict = file("${workDir}/genome.dict"); dict.text = ""
+                def idx  = file("${workDir}/bwa_index"); idx.mkdirs()
+
+                input[0]  = channel.of([[id: 'test-test_L1', patient: 'test', sample: 'test', sex: 'XX', status: 0, lane: 'L1', num_lanes: 1, size: 1, data_type: 'fastq_gz', read_group: '"@RG\\tID:test_L1\\tSM:test"'], [r1, r2]])
+                input[1]  = channel.empty()
+                input[2]  = channel.value([[id: 'dict'], dict])
+                input[3]  = channel.value([[id: 'fasta'], fa])
+                input[4]  = channel.value([[id: 'fai'], fai])
+                input[5]  = channel.value([[id: 'bwa'], idx])
+                input[6]  = channel.value([[], 0])
+                input[7]  = channel.value([[id: 'null'], []])
+                input[8]  = channel.empty()
+                input[9]  = channel.empty()
+                input[10] = []
+                input[11] = true
+                input[12] = 'bwa-mem'
+                input[13] = 'Adjacency'
+                input[14] = ['markduplicates', 'baserecalibrator']
+                input[15] = []
+                """
+            }
+        }
+
+        then {
+            def task_names = workflow.trace.succeeded()*.name
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.cram_variant_calling.size() == 1 },
+                { assert workflow.out.cram_variant_calling[0][0].data_type == 'bam' },
+                { assert workflow.out.cram_variant_calling[0][1].toString().endsWith('.sorted.bam') },
+                { assert workflow.out.cram_variant_calling[0][2].toString().endsWith('.sorted.bam.bai') },
+                { assert !task_names.any { it.contains('BAM_TO_CRAM_MAPPING') } },
+                { assert task_names.any { it.contains('CRAM_QC_NO_MD:SAMTOOLS_STATS') } },
+                { assert task_names.any { it.contains('CRAM_QC_NO_MD:MOSDEPTH') } }
+            )
+        }
+    }
+
+    test("mapping - skip markduplicates - save_output_as_bam false - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir             = "${outputDir}"
+                step               = 'mapping'
+                aligner            = 'bwa-mem'
+                split_fastq        = 0
+                save_output_as_bam = false
+                skip_tools         = 'markduplicates'
+                tools              = ''
+            }
+            workflow {
+                """
+                def r1   = file("${workDir}/test_1.fastq.gz"); r1.text = ""
+                def r2   = file("${workDir}/test_2.fastq.gz"); r2.text = ""
+                def fa   = file("${workDir}/genome.fasta"); fa.text = ""
+                def fai  = file("${workDir}/genome.fasta.fai"); fai.text = ""
+                def dict = file("${workDir}/genome.dict"); dict.text = ""
+                def vcf  = file("${workDir}/known.vcf.gz"); vcf.text = ""
+                def tbi  = file("${workDir}/known.vcf.gz.tbi"); tbi.text = ""
+                def idx  = file("${workDir}/bwa_index"); idx.mkdirs()
+
+                input[0]  = channel.of([[id: 'test-test_L1', patient: 'test', sample: 'test', sex: 'XX', status: 0, lane: 'L1', num_lanes: 1, size: 1, data_type: 'fastq_gz', read_group: '"@RG\\tID:test_L1\\tSM:test"'], [r1, r2]])
+                input[1]  = channel.empty()
+                input[2]  = channel.value([[id: 'dict'], dict])
+                input[3]  = channel.value([[id: 'fasta'], fa])
+                input[4]  = channel.value([[id: 'fai'], fai])
+                input[5]  = channel.value([[id: 'bwa'], idx])
+                input[6]  = channel.value([[], 0])
+                input[7]  = channel.value([[id: 'null'], []])
+                input[8]  = channel.value([vcf])
+                input[9]  = channel.value([tbi])
+                input[10] = []
+                input[11] = false
+                input[12] = 'bwa-mem'
+                input[13] = 'Adjacency'
+                input[14] = ['markduplicates']
+                input[15] = []
+                """
+            }
+        }
+
+        then {
+            def task_names = workflow.trace.succeeded()*.name
+            def mapped_csv = file("${params.outdir}/csv/mapped.csv")
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.cram_variant_calling.size() == 1 },
+                { assert workflow.out.cram_variant_calling[0][1].toString().endsWith('.cram') },
+                { assert workflow.out.cram_variant_calling[0][2].toString().endsWith('.crai') },
+                { assert task_names.any { it.contains('BAM_TO_CRAM_MAPPING') } },
+                { assert task_names.any { it.contains('CRAM_QC_NO_MD:SAMTOOLS_STATS') } },
+                { assert task_names.any { it.contains('CRAM_QC_NO_MD:MOSDEPTH') } },
+                { assert task_names.any { it.contains('GATK4_BASERECALIBRATOR') } },
+                { assert task_names.any { it.contains('GATK4_APPLYBQSR') } },
+                { assert mapped_csv.exists() },
+                { assert mapped_csv.text.contains('patient,sex,status,sample,cram,crai') },
+                { assert mapped_csv.text.contains('test.sorted.cram,') },
+                { assert file("${params.outdir}/preprocessing/mapped/test/test.sorted.cram").exists() },
+                { assert file("${params.outdir}/preprocessing/mapped/test/test.sorted.cram.crai").exists() }
+            )
+        }
+    }
+}
