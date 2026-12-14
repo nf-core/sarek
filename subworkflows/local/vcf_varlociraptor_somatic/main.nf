@@ -87,32 +87,30 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     ch_germline_vcf_tbi = ch_germline_vcf.join(TABIX_GERMLINE.out.index, by: [0])
 
     def somatic_with_key = ch_somatic_vcf_conc.map { meta, vcf, tbi ->
-        [[id: meta.normal_id, variantcaller: meta.variantcaller], meta, vcf, tbi]
+        [[id: meta.normal_id, variantcaller: meta.variantcaller], [meta: meta, vcf: vcf, tbi: tbi]]
     }
 
     def germline_with_key = ch_germline_vcf_tbi.map { meta, vcf, tbi ->
-        [[id: meta.id, variantcaller: meta.variantcaller], meta, vcf, tbi]
+        [[id: meta.id, variantcaller: meta.variantcaller], [vcf: vcf, tbi: tbi]]
     }
 
-    def matching_pairs = somatic_with_key.join(germline_with_key, failOnMismatch: false)
-
-    // Branch based on whether a matching germline VCF was found
-    def branched = matching_pairs.branch { pair ->
-        matched: pair.size() == 7
-        unmatched: pair.size() == 4
-    }
+    // Remainder join also emits germline-only entries (somatic == null)
+    def branched = somatic_with_key
+        .join(germline_with_key, remainder: true)
+        .filter { _key, somatic, _germline -> somatic != null }
+        .branch { _key, somatic, germline ->
+            matched: germline != null
+                return [somatic.meta, [somatic.vcf, germline.vcf], [somatic.tbi, germline.tbi], []]
+            unmatched: true
+                return [somatic.meta, somatic.vcf]
+        }
 
     MERGE_GERMLINE_SOMATIC_VCFS(
-        branched.matched.map { _key, meta_somatic, somatic_vcf, somatic_tbi, _meta_germline, germline_vcf, germline_tbi ->
-            [meta_somatic, [somatic_vcf, germline_vcf], [somatic_tbi, germline_tbi], []]
-        },
+        branched.matched,
         ch_fasta.combine(ch_fasta_fai).map{ meta_fasta_, fasta, _meta_fai, fai -> [meta_fasta_, fasta, fai]}.collect()
     )
 
-    // Combine merged VCFs with unmatched somatic VCFs
-    ch_vcf = MERGE_GERMLINE_SOMATIC_VCFS.out.vcf.mix(
-        branched.unmatched.map { _key, meta, vcf, _tbi -> [meta, vcf] }
-    )
+    ch_vcf = MERGE_GERMLINE_SOMATIC_VCFS.out.vcf.mix(branched.unmatched)
 
     //
     // CHUNK VCF FILES
