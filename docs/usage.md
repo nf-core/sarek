@@ -252,7 +252,7 @@ Differences to the CPU equivalents:
 - Each Parabricks caller runs once per sample (or tumor/normal pair) on the combined intervals BED, instead of being scattered per [interval group](#intervals-for-base-quality-score-recalibration-and-variantcalling).
 - Parabricks DeepVariant only outputs a VCF, no gVCF.
 - Parabricks HaplotypeCaller supports joint germline calling with `--joint_germline`. Parabricks produces a gVCF per sample on the GPU. The joint genotyping and VQSR steps then run on the CPU with GATK's GenomicsDBImport, GenotypeGVCFs, VariantRecalibrator and ApplyVQSR, as for GATK's HaplotypeCaller. Intervals are required, so `--no_intervals` cannot be used.
-- Without `--joint_germline`, Parabricks HaplotypeCaller VCFs are filtered with GATK's CNNScoreVariants and FilterVariantTranches. Add `--skip_tools parabricks_haplotypecaller_filter` to skip this.
+- Without `--joint_germline`, Parabricks HaplotypeCaller VCFs are filtered with GATK's CNNScoreVariants and FilterVariantTranches, see [GATK Germline Single Sample Variant Calling](output.md#gatk-germline-single-sample-variant-calling). Add `--skip_tools parabricks_haplotypecaller_filter` to skip this.
 - `pbrun haplotypecaller` cannot take `--dbsnp`. When `--dbsnp` is set, rsIDs are added to single-sample VCFs with `pbrun dbsnp`.
 - `--gatk_pcr_indel_model` is passed to Parabricks HaplotypeCaller. Parabricks only accepts a subset of GATK HaplotypeCaller options, see the [Parabricks HaplotypeCaller documentation](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_haplotypecaller.html).
 
@@ -735,6 +735,27 @@ Sarek can be started at different points in the analysis by setting the paramete
 | [Strelka](https://github.com/Illumina/strelka)                                                                                      |  x  |  x  |   -   |    -     |     -      |           x            |
 | [TIDDIT](https://github.com/SciLifeLab/TIDDIT)                                                                                      |  x  |  x  |   x   |    x     |     x      |           x            |
 | [Varlociraptor](https://varlociraptor.github.io/landing/)                                                                           |  x  |  x  |   x   |    x     |     x      |           x            |
+| [VarNet](https://github.com/skandlab/VarNet)                                                                                        |  x  |  x  |   x   |    -     |     x      |           x            |
+
+## How to run VarNet on tumor-only samples?
+
+VarNet needs germline filtering resources to call tumor-only samples. Tumor-normal pairs do not use them. The resources take 3.9 GB and are available for GRCh38 only.
+
+Sarek downloads them from [figshare](https://doi.org/10.6084/m9.figshare.34420128) automatically when VarNet runs on tumor-only samples. Add `--save_reference` to keep them in `{outdir}/reference/varnet/`, then pass that folder with `--varnet_resources` in future runs to skip the download:
+
+```bash
+nextflow run nf-core/sarek --tools varnet --varnet_resources /path/to/varnet <other options>
+```
+
+A folder given with `--varnet_resources` must contain these files:
+
+- `GrCh38-dbSNP-build-156-common-variants-0-indexed-CHROMPOS.npz`
+- `combined_gnomAD_v4.1_genomes_exomes_dict.hg38.chunks.npz`
+- `1000g_pon.hg38.vcf.gz`
+
+On compute nodes without internet access, download the resources beforehand from [figshare](https://doi.org/10.6084/m9.figshare.34420128) and pass them with `--varnet_resources`.
+
+VarNet is distributed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/), which does not permit commercial use.
 
 ## Handle Control-FREEC error `std::length_error: cannot create std::vector larger than max_size()`
 
@@ -1522,13 +1543,13 @@ Sentieon's dnascope can output both a vcf-file and a gvcf-file in the same run; 
 Sentieon's function `Haplotyper` is used in much the same way as `DNAscope`.
 To use Sentieon's function `Haplotyper`, specify `sentieon_haplotyper` as one of the tools.
 This can, for example, be done by adding `--tools sentieon_haplotyper` to the `nextflow run` command.
-In order to skip the GATK-based variant-filter, one may add `--skip_tools haplotyper_filter` to the `nextflow run` command.
+In order to skip the GATK-based variant-filter, one may add `--skip_tools haplotyper_filter` to the `nextflow run` command, see [GATK Germline Single Sample Variant Calling](output.md#gatk-germline-single-sample-variant-calling).
 Sarek also provides the option `sentieon_haplotyper_emit_mode` which can be used to set the [emit-mode](https://support.sentieon.com/manual/usages/general/#haplotyper-algorithm) of Sentieon's haplotyper.
 Sentieon's haplotyper can output both a vcf-file and a gvcf-file in the same run; this is achieved by setting `sentieon_haplotyper_emit_mode` to `<vcf_emit_mode>,gvcf`, where `<vcf_emit_mode>` is `variant`, `confident` or `all`.
 
-To use Sentieon's function `GVCFtyper` along with Sention's version of VQSR (`VarCal` and `ApplyVarCal`) for joint-germline genotyping, specify `sentieon_haplotyper` as one of the tools, set the option `sentieon_haplotyper_emit_mode` to `gvcf`, and add the option `joint_germline`.
+To use Sentieon's function `GVCFtyper` along with Sentieon's version of VQSR (`VarCal` and `ApplyVarCal`) for joint-germline genotyping, specify `sentieon_haplotyper` as one of the tools, set the option `sentieon_haplotyper_emit_mode` to `gvcf`, and add the option `joint_germline`.
 This can, for example, be done by adding `--tools sentieon_haplotyper --joint_germline --sentieon_haplotyper_emit_mode gvcf` to the `nextflow run` command.
-If `sentieon_dnascope` is chosen instead of `sentieon_haplotyper`, then Sention's version of VQSR is skipped, as recommended by Sentieon.
+If `sentieon_dnascope` is chosen instead of `sentieon_haplotyper`, then Sentieon's version of VQSR is skipped, as recommended by Sentieon.
 
 Sentieon's function `TNscope` can also be used by adding `--tools sentieon_tnscope` to the `nextflow run` command.
 

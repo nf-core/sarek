@@ -54,6 +54,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
       - [Sentieon Haplotyper joint germline variant calling](#sentieon-haplotyper-joint-germline-variant-calling)
     - [Sentieon TNscope](#sentieon-tnscope)
     - [Strelka](#strelka)
+    - [VarNet](#varnet)
   - [Structural Variants](#structural-variants)
     - [indexcov](#indexcov)
     - [Manta](#manta)
@@ -475,9 +476,7 @@ For further reading and documentation see the [bcftools manual](https://samtools
 ##### GATK Germline Single Sample Variant Calling
 
 [GATK Single Sample Variant Calling](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels-)
-uses HaplotypeCaller in its default single-sample mode to call variants. The VCF that HaplotypeCaller emits errors on the side of sensitivity, therefore they are filtered by first running the [CNNScoreVariants](https://gatk.broadinstitute.org/hc/en-us/articles/5358904862107-CNNScoreVariants) tool. This tool annotates each variant with a score indicating the model's prediction of the quality of each variant. To apply filters based on those scores run the [FilterVariantTranches](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches) tool with SNP and INDEL sensitivity tranches appropriate for your task.
-
-If the haplotype-called VCF files are not filtered, then Sarek should be run with at least one of the options `--dbsnp` or `--known_indels`.
+uses HaplotypeCaller in its default single-sample mode to call variants. The VCF that HaplotypeCaller emits errors on the side of sensitivity, therefore they are filtered by first running the [CNNScoreVariants](https://gatk.broadinstitute.org/hc/en-us/articles/5358904862107-CNNScoreVariants) tool. This tool annotates each variant with a score indicating the model's prediction of the quality of each variant. To apply filters based on those scores run the [FilterVariantTranches](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches) tool. FilterVariantTranches runs only when at least one of `--dbsnp`, `--known_snps` and `--known_indels` is set and uses these files as resources; otherwise `<sample>.haplotypecaller.vcf.gz` is the final, unfiltered callset. Sarek sets `--info-key CNN_1D` in `conf/modules/haplotypecaller.config`; the tranches keep their GATK defaults. Add `--skip_tools haplotypecaller_filter` to skip filtering. FilterVariantTranches does not run with `--joint_germline`.
 
 <details markdown="1">
 <summary>Output files for normal samples</summary>
@@ -491,7 +490,7 @@ If the haplotype-called VCF files are not filtered, then Sarek should be run wit
 
 ##### GATK Joint Germline Variant Calling
 
-[GATK Joint germline Variant Calling](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels-) uses Haplotypecaller per sample in `gvcf` mode. Next, the gVCFs are consolidated from multiple samples into a [GenomicsDB](https://gatk.broadinstitute.org/hc/en-us/articles/5358869876891-GenomicsDBImport) datastore. After joint [genotyping](https://gatk.broadinstitute.org/hc/en-us/articles/5358906861083-GenotypeGVCFs), [VQSR](https://gatk.broadinstitute.org/hc/en-us/articles/5358906115227-VariantRecalibrator) is applied for filtering to produce the final multisample callset with the desired balance of precision and sensitivity.
+[GATK Joint germline Variant Calling](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels-) uses Haplotypecaller per sample in `gvcf` mode. Next, the gVCFs are consolidated from multiple samples into a [GenomicsDB](https://gatk.broadinstitute.org/hc/en-us/articles/5358869876891-GenomicsDBImport) datastore. After joint [genotyping](https://gatk.broadinstitute.org/hc/en-us/articles/5358906861083-GenotypeGVCFs), [VQSR](https://gatk.broadinstitute.org/hc/en-us/articles/5358906115227-VariantRecalibrator) is applied for filtering to produce the final multisample callset. VQSR runs when SNP resources (`--dbsnp` or `--known_snps`) and indel resources (`--dbsnp` or `--known_indels`) are set; otherwise `joint_germline.vcf.gz` is the final, unfiltered callset. Each resource needs its label (`--dbsnp_vqsr`, `--known_snps_vqsr`, `--known_indels_vqsr`); the [VariantRecalibrator documentation](https://gatk.broadinstitute.org/hc/en-us/articles/5358906115227-VariantRecalibrator) lists the training and truth sets it requires. The VQSR annotations and truth sensitivity level are set in `conf/modules/joint_germline.config`. FilterVariantTranches does not run with `--joint_germline`.
 
 <details markdown="1">
 <summary>Output files from joint germline variant calling</summary>
@@ -506,7 +505,7 @@ If the haplotype-called VCF files are not filtered, then Sarek should be run wit
 - `joint_germline.vcf.gz` and `joint_germline.vcf.gz.tbi`
   - VCF with tabix index
 - `joint_germline_recalibrated.vcf.gz` and `joint_germline_recalibrated.vcf.gz.tbi`
-  - variant recalibrated VCF with tabix index (if VQSR is applied)
+  - variant recalibrated VCF with tabix index (if VQSR runs)
 
 </details>
 
@@ -688,7 +687,7 @@ Unless `dnascope_filter` is listed under `--skip_tools` in the nextflow command,
 
 ##### Sentieon DNAscope joint germline variant calling
 
-In Sentieon's package DNAscope, joint germline variant calling is done by first running Sentieon's Dnacope in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAscope.
+In Sentieon's package DNAscope, joint germline variant calling is done by first running Sentieon's DNAscope in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAscope. Sarek runs neither DNAModelApply nor VarCal in DNAscope joint calling, so `joint_germline.vcf.gz` is not filtered.
 
 <details markdown="1">
 <summary>Output files from joint germline variant calling</summary>
@@ -696,7 +695,7 @@ In Sentieon's package DNAscope, joint germline variant calling is done by first 
 **Output directory: `{outdir}/variant_calling/sentieon_dnascope/<sample>/`**
 
 - `<sample>.dnascope.g.vcf.gz` and `<sample>.dnascope.g.vcf.gz.tbi`
-  - VCF with tabix index
+  - gVCF with tabix index
 
 **Output directory: `{outdir}/variant_calling/sentieon_dnascope/joint_variant_calling/`**
 
@@ -707,7 +706,7 @@ In Sentieon's package DNAscope, joint germline variant calling is done by first 
 
 #### Sentieon Haplotyper
 
-[Sentieon Haplotyper](https://support.sentieon.com/manual/usages/general/#haplotyper-algorithm) is Sention's speedup version of GATK's Haplotypecaller (see above).
+[Sentieon Haplotyper](https://support.sentieon.com/manual/usages/general/#haplotyper-algorithm) is Sentieon's speedup version of GATK's Haplotypecaller (see above).
 
 <details markdown="1">
 <summary>Unfiltered VCF-files for normal samples</summary>
@@ -721,7 +720,7 @@ In Sentieon's package DNAscope, joint germline variant calling is done by first 
 
 The output from Sentieon's Haplotyper can be controlled through the option `--sentieon_haplotyper_emit_mode` for Sarek, see [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions).
 
-Unless `haplotyper_filter` is listed under `--skip_tools` in the nextflow command, GATK's CNNScoreVariants and FilterVariantTranches (see above) is applied to the unfiltered VCF-files in order to obtain filtered VCF-files.
+Unless `haplotyper_filter` is listed under `--skip_tools` in the nextflow command, GATK's CNNScoreVariants and FilterVariantTranches (see [GATK Germline Single Sample Variant Calling](#gatk-germline-single-sample-variant-calling)) is applied to the unfiltered VCF-files in order to obtain filtered VCF-files.
 
 <details markdown="1">
 <summary>Filtered VCF-files for normal samples</summary>
@@ -735,7 +734,7 @@ Unless `haplotyper_filter` is listed under `--skip_tools` in the nextflow comman
 
 ##### Sentieon Haplotyper joint germline variant calling
 
-In Sentieon's package DNAseq, joint germline variant calling is done by first running Sentieon's Haplotyper in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAseq. After joint genotyping, Sentieon's version of VQSR ([VarCal](https://support.sentieon.com/manual/usages/general/#varcal-algorithm) and [ApplyVarCal](https://support.sentieon.com/manual/usages/general/#applyvarcal-algorithm)) is applied for filtering to produce the final multisample callset with the desired balance of precision and sensitivity.
+In Sentieon's package DNAseq, joint germline variant calling is done by first running Sentieon's Haplotyper in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAseq. After joint genotyping, Sentieon's version of VQSR ([VarCal](https://support.sentieon.com/manual/usages/general/#varcal-algorithm) and [ApplyVarCal](https://support.sentieon.com/manual/usages/general/#applyvarcal-algorithm)) is applied for filtering to produce the final multisample callset. VarCal uses the same resources and conditions as GATK VQSR, see [GATK Joint Germline Variant Calling](#gatk-joint-germline-variant-calling). Its settings are in `conf/modules/sentieon_joint_germline.config`.
 
 <details markdown="1">
 <summary>Output files from joint germline variant calling</summary>
@@ -743,14 +742,14 @@ In Sentieon's package DNAseq, joint germline variant calling is done by first ru
 **Output directory: `{outdir}/variant_calling/sentieon_haplotyper/<sample>/`**
 
 - `<sample>.haplotyper.g.vcf.gz` and `<sample>.haplotyper.g.vcf.gz.tbi`
-  - VCF with tabix index
+  - gVCF with tabix index
 
 **Output directory: `{outdir}/variant_calling/sentieon_haplotyper/joint_variant_calling/`**
 
 - `joint_germline.vcf.gz` and `joint_germline.vcf.gz.tbi`
   - VCF with tabix index
-- `joint_germline_recalibrated.vcf.gz` and `joint_germline_recalibrated.vcf.gz.tbi`
-  - variant recalibrated VCF with tabix index (if VarCal is applied)
+- `joint_germline_recalibrated_indel.vcf.gz` and `joint_germline_recalibrated_indel.vcf.gz.tbi`
+  - variant recalibrated VCF with tabix index, SNPs and indels (if VarCal runs)
 
 </details>
 
@@ -793,6 +792,30 @@ For further downstream analysis, take a look [here](https://github.com/Illumina/
   - VCF with tabix index with all somatic indels inferred in the tumor sample.
 - `<tumorsample_vs_normalsample>.strelka.somatic_snvs.vcf.gz` and `<tumorsample_vs_normalsample>.strelka.somatic_snvs.vcf.gz.tbi`
   - VCF with tabix index with all somatic SNVs inferred in the tumor sample.
+
+</details>
+
+#### VarNet
+
+[VarNet](https://github.com/skandlab/VarNet) is a deep learning somatic variant caller for SNVs and indels in tumor-normal pairs and tumor-only samples. It was trained with weak supervision on whole-genome sequencing data. For further reading see the [VarNet paper](https://doi.org/10.1038/s41467-022-31765-8).
+
+<details markdown="1">
+<summary>Output files for tumor-normal samples</summary>
+
+**Output directory: `{outdir}/variant_calling/varnet/<tumorsample_vs_normalsample>/`**
+
+- `<tumorsample_vs_normalsample>.varnet.vcf.gz` and `<tumorsample_vs_normalsample>.varnet.vcf.gz.tbi`
+  - VCF with tabix index containing all scored candidate variants. Variants with a prediction score of at least 0.5 have the `PASS` filter, and all others have `REJECT`.
+
+</details>
+
+<details markdown="1">
+<summary>Output files for tumor-only samples</summary>
+
+**Output directory: `{outdir}/variant_calling/varnet/<tumorsample>/`**
+
+- `<tumorsample>.varnet.vcf.gz` and `<tumorsample>.varnet.vcf.gz.tbi`
+  - VCF with tabix index containing all scored candidate variants. Variants with a prediction score of at least 0.5 have the `PASS` filter, and all others have `REJECT`.
 
 </details>
 
@@ -1579,4 +1602,6 @@ Contains reference folders generated by the pipeline. These files are only publi
   - Tabix index generated by [Tabix](http://www.htslib.org/doc/tabix.html) from the given force-call alleles file
 - `pon/`
   - Tabix index generated by [Tabix](http://www.htslib.org/doc/tabix.html) from the given panel-of-normals file
+- `varnet/`
+  - [VarNet](https://github.com/skandlab/VarNet) germline resources for tumor-only calling, downloaded when `--varnet_resources` is not set. Pass this folder with `--varnet_resources` in future runs.
   </details>
