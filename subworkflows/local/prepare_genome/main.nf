@@ -72,11 +72,11 @@ workflow PREPARE_GENOME {
         else if (aligner == "bwa-mem" || aligner == "sentieon-bwamem" || aligner == "parabricks") {
             index_alignment = channel.fromPath(bwa_in).map { index -> [[id: 'bwa'], index] }.collect()
         }
-        else if (!bwamem2_in && aligner == 'bwa-mem2') {
+        else if (!bwamem2_in && (aligner == 'bwa-mem2' || aligner == 'bwa-mem3')) {
             BWAMEM2_INDEX(fasta)
             index_alignment = BWAMEM2_INDEX.out.index.collect()
         }
-        else if (aligner == 'bwa-mem2') {
+        else if (aligner == 'bwa-mem2' || aligner == 'bwa-mem3') {
             index_alignment = channel.fromPath(bwamem2_in).map { index -> [[id: 'bwamem2'], index] }.collect()
         }
         else if (!dragmap_in && aligner == 'dragmap') {
@@ -319,7 +319,7 @@ workflow PREPARE_GENOME {
     force_call_alleles_tbi     // Channel: [force_call_alleles_tbi]
     germline_resource          // Channel: [germline_resource]
     germline_resource_tbi      // Channel: [germline_resource_tbi]
-    index_alignment            // Channel: [meta, index_alignment/] either bwa/, bwamem2/ or dragmap/
+    index_alignment            // Channel: [meta, index_alignment/] either bwa/, bwamem2/ (also used by bwa-mem3) or dragmap/
     known_indels               // Channel: [known_indels]
     known_indels_tbi           // Channel: [known_indels_tbi]
     known_sites_indels         // Channel: [known_sites_indels]

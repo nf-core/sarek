@@ -1,0 +1,177 @@
+name: "bwamem3_mem"
+description: Align fastq reads to a fasta reference using bwa-mem3
+keywords:
+  - mem
+  - bwa
+  - alignment
+  - map
+  - fastq
+  - bam
+  - sam
+tools:
+  - "bwamem3":
+      description: "Short-read aligner derived from bwa-mem2 with correctness fixes, performance improvements, and methylation-aware alignment."
+      homepage: "https://github.com/fg-labs/bwa-mem3"
+      documentation: "https://github.com/fg-labs/bwa-mem3"
+      tool_dev_url: "https://github.com/fg-labs/bwa-mem3"
+      licence: ["MIT AND Apache-2.0"]
+      identifier: ""
+  - "samtools":
+      description: "Tools for dealing with SAM, BAM and CRAM files"
+      homepage: "http://www.htslib.org"
+      documentation: "http://www.htslib.org/doc/samtools.html"
+      doi: 10.1093/gigascience/giab008
+      publication:
+        author: "Danecek, P., Bonfield, J. K., Liddle, J., Marshall, J., Ohan, V., Pollard, M. O., Whitwham, A., Keane, T., McCarthy, S. A., Davies, R. M. & Li, H."
+        year: 2021
+        title: "Twelve years of SAMtools and BCFtools"
+        source: "GigaScience"
+      licence: ["MIT"]
+      identifier: "biotools:samtools"
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. [ id:'test', single_end:false ]
+    - reads:
+        type: file
+        description: |
+          List of input FastQ files of size 1 and 2 for single-end and paired-end data,
+          respectively.
+        ontologies:
+          - edam: "http://edamontology.org/data_2044"
+          - edam: "http://edamontology.org/format_1930"
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing reference/index information
+          e.g. [ id:'test' ]
+    - index:
+        type: file
+        description: |
+          bwa-mem3 genome index files. Methylation-aware alignment (`ext.args = '--meth=taps'`
+          for TAPS; the `=` is required) needs an index built with `bwa-mem3 index --meth`,
+          which adds the `*.meth.*` seed index. Aligning against a `--meth` index needs about
+          1.7x the memory of a plain index (measured on human chr21 with bwa-mem3 0.16.0);
+          for a human genome that is tens of GB. Since bwa-mem3 0.17.0, bare `--meth`
+          (bisulfite/EM-seq) scores mismatches as `--meth-scoring genomic`; pass
+          `--meth-scoring collapsed` to keep the 0.16.0 scores, MAPQ and placements.
+        pattern: "Directory containing bwa-mem3 index *.{amb,ann,bwt.2bit.64,pac}"
+        ontologies:
+          - edam: "http://edamontology.org/data_3210"
+  - - meta3:
+        type: map
+        description: |
+          Groovy Map containing reference information
+          e.g. [ id:'genome' ]
+    - fasta:
+        type: file
+        description: Reference genome in FASTA format
+        pattern: "*.{fa,fasta,fna}"
+        ontologies:
+          - edam: "http://edamontology.org/data_2044"
+          - edam: "http://edamontology.org/format_1929"
+  - sort_bam:
+      type: boolean
+      description: use samtools sort (true) or samtools view (false)
+  - index_format:
+      type: string
+      description: |
+        Index to write alongside the sorted output: `bai` or `csi` for BAM, `crai` for CRAM.
+        Leave empty (`''`) to write no index. Requires `sort_bam = true`.
+      pattern: "bai|csi|crai"
+output:
+  aligned:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "*.{sam,bam,cram}":
+          type: file
+          description: Output SAM/BAM/CRAM file containing read alignments
+          pattern: "*.{sam,bam,cram}"
+          ontologies:
+            - edam: "http://edamontology.org/format_2573"
+            - edam: "http://edamontology.org/format_2572"
+            - edam: "http://edamontology.org/format_3462"
+  index:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "*.{bai,csi,crai}":
+          type: file
+          description: Index file for the aligned BAM/CRAM file
+          pattern: "*.{bai,csi,crai}"
+          ontologies: []
+  versions_bwamem3:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - bwamem3:
+          type: string
+          description: The name of the tool
+      - bwa-mem3 version | sed -nE '1 s/^([0-9]+(\.[0-9]+)+).*/\1/p':
+          type: eval
+          description: The expression to obtain the version of the tool
+  versions_samtools:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - samtools:
+          type: string
+          description: The name of the tool
+      - samtools version | sed '1!d;s/.* //':
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - bwamem3:
+          type: string
+          description: The name of the tool
+      - bwa-mem3 version | sed -nE '1 s/^([0-9]+(\.[0-9]+)+).*/\1/p':
+          type: eval
+          description: The expression to obtain the version of the tool
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - samtools:
+          type: string
+          description: The name of the tool
+      - samtools version | sed '1!d;s/.* //':
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@nh13"
+maintainers:
+  - "@nh13"
+containers:
+  docker:
+    linux/amd64:
+      name: community.wave.seqera.io/library/bwa-mem3_htslib_samtools_findutils:f285d7570c11554b
+      build_id: bd-f285d7570c11554b_1
+      scan_id: sc-0383469d4065275e_1
+    linux/arm64:
+      name: community.wave.seqera.io/library/bwa-mem3_htslib_samtools_findutils:86b7b25171a09505
+      build_id: bd-86b7b25171a09505_1
+      scan_id: sc-c5a226dd83905541_1
+  singularity:
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/bwa-mem3_htslib_samtools_findutils:4a8950734265ba5d
+      build_id: bd-4a8950734265ba5d_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/42/422b80bc94f6f4edc5ffb4278dad266325ee5c42393d1f59b6723fbd1b3c7f93/data
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/bwa-mem3_htslib_samtools_findutils:4fe28ce6b4af3bb0
+      build_id: bd-4fe28ce6b4af3bb0_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/be/bed5c3df70607f6d61cfb6b4e725075c9b081f572e07fccc62d40977812c7c13/data
+  conda:
+    linux/amd64:
+      lock_file: modules/nf-core/bwamem3/mem/.conda-lock/linux_amd64-bd-f285d7570c11554b_1.txt
+    linux/arm64:
+      lock_file: modules/nf-core/bwamem3/mem/.conda-lock/linux_arm64-bd-86b7b25171a09505_1.txt
