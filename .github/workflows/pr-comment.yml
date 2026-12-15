@@ -40,6 +40,14 @@ jobs:
 
       - name: Read comment metadata
         id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          PULL_REQUESTS_JSON: ${{ toJson(github.event.workflow_run.pull_requests) }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
         run: |
           echo "::group::Downloaded pr-comment contents"
           ls -la pr-comment 2>/dev/null || echo "No pr-comment/ directory was downloaded."
@@ -55,22 +63,71 @@ jobs:
             exit 0
           fi
 
+          if [ ! -f pr-comment/pr_number.txt ] || [ ! -f pr-comment/header.txt ]; then
+            echo "::error::Artifact is missing pr_number.txt or header.txt."
+            exit 1
+          fi
+
           pr_number=$(cat pr-comment/pr_number.txt)
           header=$(cat pr-comment/header.txt)
-          echo "Found comment.md (header='$header', pr_number='$pr_number')."
 
-          # Guard against anything unexpected ending up in the PR number.
           case "$pr_number" in
-            ''|*[!0-9]*)
-              echo "Invalid PR number: '$pr_number'"
+            ''|0*|*[!0123456789]*)
+              echo "::error::Invalid PR number."
               exit 1
               ;;
           esac
 
-          echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
-          echo "header=$header" >> "$GITHUB_OUTPUT"
-          echo "post=true" >> "$GITHUB_OUTPUT"
-          echo "Will post comment to PR #${pr_number}."
+          case "$WORKFLOW_NAME" in
+            "nf-core linting") expected_header="lint" ;;
+            "nf-core template version comment") expected_header="template-version" ;;
+            "nf-core branch protection") expected_header="branch" ;;
+            "Run nf-test") expected_header="nf-test" ;;
+            *)
+              echo "::error::Unsupported triggering workflow."
+              exit 1
+              ;;
+          esac
+
+          if [ "$header" != "$expected_header" ]; then
+            echo "::error::Invalid comment header for workflow '${WORKFLOW_NAME}'."
+            exit 1
+          fi
+
+          # GitHub leaves workflow_run.pull_requests empty for fork PRs; verify head metadata via the API.
+          if jq -e 'type == "array" and length > 0' <<< "$PULL_REQUESTS_JSON" >/dev/null; then
+            if ! jq -e --arg pr "$pr_number" 'any(.[]; (.number | tostring) == $pr)' <<< "$PULL_REQUESTS_JSON" >/dev/null; then
+              echo "::error::PR #${pr_number} is not associated with this workflow run."
+              exit 1
+            fi
+          else
+            if [ -z "$HEAD_SHA" ] || [ -z "$HEAD_BRANCH" ] || [ -z "$HEAD_REPO" ]; then
+              echo "::error::Missing workflow_run head metadata; cannot verify PR #${pr_number}."
+              exit 1
+            fi
+
+            if ! pr_json=$(gh api "repos/${REPO}/pulls/${pr_number}"); then
+              echo "::error::Failed to fetch PR #${pr_number} for verification."
+              exit 1
+            fi
+
+            if ! jq -e \
+              --arg sha "$HEAD_SHA" \
+              --arg branch "$HEAD_BRANCH" \
+              --arg repo "$HEAD_REPO" \
+              '.head.sha == $sha and .head.ref == $branch and .head.repo.full_name == $repo' \
+              <<< "$pr_json" >/dev/null; then
+              echo "::error::PR #${pr_number} does not match the triggering workflow run."
+              exit 1
+            fi
+          fi
+
+          {
+            printf 'pr_number=%s\n' "$pr_number"
+            printf 'header=%s\n' "$expected_header"
+            printf 'post=true\n'
+          } >> "$GITHUB_OUTPUT"
+          echo "Will post comment (header='${expected_header}') to PR #${pr_number}."
 
       - name: Post PR comment
         if: steps.meta.outputs.post == 'true'

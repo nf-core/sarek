@@ -69,6 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Fixed
 
+- [#2478](https://github.com/nf-core/sarek/pull/2478) - Verify artifact-supplied PR numbers against `workflow_run` metadata and allowlist comment headers per triggering workflow in `.github/workflows/pr-comment.yml` ([#2460](https://github.com/nf-core/sarek/issues/2460))
+
 #### Removed
 
 ## [3.12.0](https://github.com/nf-core/sarek/releases/tag/3.12.0) - Njoatsosvágge
