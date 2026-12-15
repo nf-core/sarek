@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2426](https://github.com/nf-core/sarek/pull/2426) - Restart samplesheets in `csv/` now list only existing files
 - [#2426](https://github.com/nf-core/sarek/pull/2426) - Parabricks `csv/mapped.csv` has a `cram,crai` header for CRAM output
 - [#2439](https://github.com/nf-core/sarek/pull/2439) - `--tools` and `--skip_tools` values are no longer marked invalid in Seqera Platform launch forms
+- [#2486](https://github.com/nf-core/sarek/pull/2486) - Use Singularity images in local modules when `containerEngine` is `apptainer`
 
 ### Removed
 
