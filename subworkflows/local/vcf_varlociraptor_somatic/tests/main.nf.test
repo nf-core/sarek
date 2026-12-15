@@ -300,6 +300,8 @@ nextflow_workflow {
                 { assert file(vcfs[1][1]).name == 'T1_vs_N1.mutect2.somatic.varlociraptor.vcf.gz' },
                 { assert succeeded.findAll { task -> task.name.contains('MERGE_GERMLINE_SOMATIC_VCFS') }.size() == 1 },
                 { assert succeeded.findAll { task -> task.name.contains('RBT_VCFSPLIT') }.size() == 2 },
+                { assert succeeded.findAll { task -> task.name.contains('TABIX_SOMATIC') }.size() == 1 },
+                { assert succeeded.findAll { task -> task.name.contains('TABIX_GERMLINE') }.size() == 1 },
                 { assert succeeded.findAll { task -> task.name.contains('VARLOCIRAPTOR_CALLVARIANTS') }.size() == 2 },
             )
         }

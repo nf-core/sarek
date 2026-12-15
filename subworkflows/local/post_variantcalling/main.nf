@@ -56,9 +56,8 @@ workflow POST_VARIANTCALLING {
             .subscribe { _manta_vcf ->
                 log.warn("Varlociraptor skips somatic Manta SV VCFs because somatic Manta emits separate diploid and somatic SV VCFs per pair.")
             }
-        somatic_vcfs_varlociraptor          = somatic_vcfs.filter { meta, _vcf -> meta.variantcaller != 'manta' }
-        germline_vcfs_somatic_varlociraptor = germline_vcfs.filter { meta, _vcf -> meta.variantcaller != 'manta' }
-        VCF_VARLOCIRAPTOR_SOMATIC(cram_somatic, fasta, fai, varlociraptor_scenario_somatic, somatic_vcfs_varlociraptor, germline_vcfs_somatic_varlociraptor, varlociraptor_chunk_size, varlociraptor_events_somatic, varlociraptor_fdr)
+        somatic_vcfs_varlociraptor = somatic_vcfs.filter { meta, _vcf -> meta.variantcaller != 'manta' }
+        VCF_VARLOCIRAPTOR_SOMATIC(cram_somatic, fasta, fai, varlociraptor_scenario_somatic, somatic_vcfs_varlociraptor, germline_vcfs, varlociraptor_chunk_size, varlociraptor_events_somatic, varlociraptor_fdr)
 
         // TUMOR ONLY
         VCF_VARLOCIRAPTOR_TUMOR_ONLY(cram_tumor_only, fasta, fai, varlociraptor_scenario_tumor_only, tumor_only_vcfs, varlociraptor_chunk_size, 'tumor', varlociraptor_events_tumor_only, varlociraptor_fdr)

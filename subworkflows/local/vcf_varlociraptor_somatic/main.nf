@@ -28,6 +28,8 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
 
     main:
 
+    ch_reference = ch_fasta.combine(ch_fasta_fai).map { _meta_fasta, fasta, _meta_fai, fai -> [fasta, fai] }.collect()
+
     meta_map = ch_cram.map { meta, _normal_cram, _normal_crai, _tumor_cram, _tumor_crai ->
         meta + [sex_string: (meta.sex == "XX" ? "female" : "male")]
     }
@@ -41,96 +43,70 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     cram_tumor = ch_cram.map { meta, _normal_cram, _normal_crai, tumor_cram, tumor_crai -> [meta, tumor_cram, tumor_crai] }
 
     // Estimate alignment properties
-    ALIGNMENTPROPERTIES_TUMOR(
-        cram_tumor.combine(ch_fasta).combine(ch_fasta_fai).map { meta_cram, cram, crai, _meta_fasta, fasta, _meta_fai, fai ->
-            [meta_cram, cram, crai, fasta, fai]
-        }
-    )
+    ALIGNMENTPROPERTIES_TUMOR(cram_tumor.combine(ch_reference))
 
-    ALIGNMENTPROPERTIES_NORMAL(
-        cram_normal.combine(ch_fasta).combine(ch_fasta_fai).map { meta_cram, cram, crai, _meta_fasta, fasta, _meta_fai, fai ->
-            [meta_cram, cram, crai, fasta, fai]
-        }
-    )
+    ALIGNMENTPROPERTIES_NORMAL(cram_normal.combine(ch_reference))
 
-    //
-    // CONCAT SNV AND INDEL VCFS FOR STRELKA
-    //
-    TABIX_SOMATIC(ch_somatic_vcf.map{ meta, vcf -> [ meta, vcf, [], [] ] }, 'compress', true, '')
-    // Pair by file name as well as meta because somatic Strelka emits multiple VCFs per meta
-    ch_somatic_vcf_tbi = ch_somatic_vcf
-        .map { meta, vcf -> [[meta, vcf.name], vcf] }
-        .join(
-            TABIX_SOMATIC.out.index.map { meta, tbi -> [[meta, tbi.baseName], tbi] },
-            failOnDuplicate: true,
-            failOnMismatch: true,
-        )
-        .map { key, vcf, tbi -> [key[0], vcf, tbi] }
-
-    // CONCAT SNV / INDEL VCFs COMING FROM STRELKA
-    ch_somatic_branched = ch_somatic_vcf_tbi.branch { meta, _vcf, _tbi ->
-        strelka: meta.variantcaller == 'strelka'
-        other: meta.variantcaller != 'strelka'
-    }
-
-    // Group somatic strelka SNVs and INDELs by pair for concatenation
-    ch_somatic_strelka_grouped = ch_somatic_branched.strelka
-        // Somatic Strelka emits one SNV and one indel VCF per pair
-        .map { meta, vcf, tbi -> [groupKey([meta.id, meta.normal_id, meta.patient], 2), meta, vcf, tbi] }
-        .groupTuple(by: 0)
-        .map { _key, meta, vcf_list, tbi_list ->
-            [meta[0], vcf_list, tbi_list]
-        }
-
-    CONCAT_SOMATIC_STRELKA(ch_somatic_strelka_grouped)
-
-    // Use concatenated Strelka VCFs for somatic and germline calling, mix with other variant callers
-    ch_somatic_vcf_conc = CONCAT_SOMATIC_STRELKA.out.vcf
-        .join(CONCAT_SOMATIC_STRELKA.out.index, by: [0])
-        .mix(ch_somatic_branched.other)
-
-    //
-    // MERGE GERMLINE AND SOMATIC VCFs
-    //
-    TABIX_GERMLINE(ch_germline_vcf.map{ meta, vcf -> [ meta, vcf, [], [] ] }, 'compress', true, '')
-    ch_germline_vcf_tbi = ch_germline_vcf
-        .map { meta, vcf -> [[meta, vcf.name], vcf] }
-        .join(
-            TABIX_GERMLINE.out.index.map { meta, tbi -> [[meta, tbi.baseName], tbi] },
-            failOnDuplicate: true,
-            failOnMismatch: true,
-        )
-        .map { key, vcf, tbi -> [key[0], vcf, tbi] }
-
-    // Only these callers also call germline variants on the normal sample of a pair.
-    // Routing on the caller name lets other somatic VCFs proceed without waiting for germline calling.
+    // Only these callers also call germline variants on the normal sample of a pair; their somatic VCF is merged with it.
+    // Other somatic VCFs need no index or germline VCF, so they go straight to chunking without waiting.
     // Keep in sync with the callers in BAM_VARIANT_CALLING_GERMLINE_ALL and BAM_VARIANT_CALLING_SOMATIC_ALL.
     def callers_with_germline_vcf = ['freebayes', 'strelka', 'tiddit']
 
-    def somatic_by_germline = ch_somatic_vcf_conc.branch { meta, _vcf, _tbi ->
+    ch_somatic_branched = ch_somatic_vcf.branch { meta, _vcf ->
         with_germline: meta.variantcaller in callers_with_germline_vcf
         somatic_only: true
     }
 
-    def germline_by_normal = ch_germline_vcf_tbi.map { meta, vcf, tbi ->
+    //
+    // INDEX VCFs THAT ARE MERGED
+    //
+    TABIX_SOMATIC(ch_somatic_branched.with_germline.map { meta, vcf -> [meta, vcf, [], []] }, 'compress', true, '')
+    TABIX_GERMLINE(
+        ch_germline_vcf
+            .filter { meta, _vcf -> meta.variantcaller in callers_with_germline_vcf }
+            .map { meta, vcf -> [meta, vcf, [], []] },
+        'compress',
+        true,
+        '',
+    )
+
+    ch_somatic_vcf_tbi = pairWithIndex(TABIX_SOMATIC.out.output, TABIX_SOMATIC.out.index)
+        .branch { meta, _vcf, _tbi ->
+            strelka: meta.variantcaller == 'strelka'
+            other: true
+        }
+
+    //
+    // CONCAT SNV AND INDEL VCFs FROM STRELKA
+    //
+    CONCAT_SOMATIC_STRELKA(
+        ch_somatic_vcf_tbi.strelka
+            .map { meta, vcf, tbi -> [groupKey(meta, 2), vcf, tbi] }
+            .groupTuple()
+            .map { meta, vcfs, tbis -> [meta.target, vcfs, tbis] }
+    )
+
+    //
+    // MERGE GERMLINE AND SOMATIC VCFs
+    //
+    ch_germline_by_normal = pairWithIndex(TABIX_GERMLINE.out.output, TABIX_GERMLINE.out.index).map { meta, vcf, tbi ->
         [[meta.id, meta.patient, meta.variantcaller], vcf, tbi]
     }
 
     // combine emits each pair as soon as both VCFs exist and pairs every tumour with a shared normal
-    def matched = somatic_by_germline.with_germline
-        .map { meta, vcf, tbi -> [[meta.normal_id, meta.patient, meta.variantcaller], meta, vcf, tbi] }
-        .combine(germline_by_normal, by: 0)
-
     MERGE_GERMLINE_SOMATIC_VCFS(
-        matched.map { _key, meta, somatic_vcf, somatic_tbi, germline_vcf, germline_tbi ->
-            [meta, [somatic_vcf, germline_vcf], [somatic_tbi, germline_tbi], []]
-        },
-        ch_fasta.combine(ch_fasta_fai).map { meta_fasta_, fasta, _meta_fai, fai -> [meta_fasta_, fasta, fai] }.collect()
+        CONCAT_SOMATIC_STRELKA.out.vcf
+            .join(CONCAT_SOMATIC_STRELKA.out.index, failOnDuplicate: true, failOnMismatch: true)
+            .mix(ch_somatic_vcf_tbi.other)
+            .map { meta, vcf, tbi -> [[meta.normal_id, meta.patient, meta.variantcaller], meta, vcf, tbi] }
+            .combine(ch_germline_by_normal, by: 0)
+            .map { _key, meta, somatic_vcf, somatic_tbi, germline_vcf, germline_tbi ->
+                [meta, [somatic_vcf, germline_vcf], [somatic_tbi, germline_tbi], []]
+            },
+        ch_reference.map { fasta, fai -> [[id: 'reference'], fasta, fai] },
     )
 
-    ch_vcf = MERGE_GERMLINE_SOMATIC_VCFS.out.vcf.mix(
-        somatic_by_germline.somatic_only.map { meta, vcf, _tbi -> [meta, vcf] }
-    )
+    ch_vcf = MERGE_GERMLINE_SOMATIC_VCFS.out.vcf.mix(ch_somatic_branched.somatic_only)
 
     //
     // CHUNK VCF FILES
@@ -163,9 +139,8 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
 
     ch_input_tumor_preprocess_chunked = ch_chunked_vcfs
         .combine(ch_cram_tumor, by: 0)
-        .combine(ch_fasta)
-        .combine(ch_fasta_fai)
-        .map { _key, meta_vcf, vcf, meta_cram, tumor_cram, tumor_crai, alignment_json, _meta_fasta, fasta, _meta_fai, fai ->
+        .combine(ch_reference)
+        .map { _key, meta_vcf, vcf, meta_cram, tumor_cram, tumor_crai, alignment_json, fasta, fai ->
             [
                 meta_cram + meta_vcf + [
                     postprocess: 'varlociraptor',
@@ -193,9 +168,8 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
 
     ch_input_normal_preprocess_chunked = ch_chunked_vcfs
         .combine(ch_cram_alignment, by: 0)
-        .combine(ch_fasta)
-        .combine(ch_fasta_fai)
-        .map { _key, meta_vcf, vcf, meta_cram, normal_cram, normal_crai, alignment_json, _meta_fasta, fasta, _meta_fai, fai ->
+        .combine(ch_reference)
+        .map { _key, meta_vcf, vcf, meta_cram, normal_cram, normal_crai, alignment_json, fasta, fai ->
             [
                 meta_cram + meta_vcf + [
                     postprocess: 'varlociraptor',
@@ -286,4 +260,12 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     emit:
     vcf      = SORT_FINAL_VCF.out.vcf
     tbi      = SORT_FINAL_VCF.out.index
+}
+
+// Pair by file name as well as meta because somatic Strelka emits two VCFs per meta
+def pairWithIndex(ch_vcf, ch_index) {
+    ch_vcf
+        .map { meta, vcf -> [[meta, vcf.name], vcf] }
+        .join(ch_index.map { meta, tbi -> [[meta, tbi.baseName], tbi] }, failOnDuplicate: true, failOnMismatch: true)
+        .map { key, vcf, tbi -> [key[0], vcf, tbi] }
 }
