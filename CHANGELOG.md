@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2420](https://github.com/nf-core/sarek/pull/2420) - Use `=` instead of `.tap{}` for channel assignment in `samplesheet_to_channel`, and document `=` over `.set{}`/`.tap{}` in `CONTRIBUTING.md`
 - [#2410](https://github.com/nf-core/sarek/pull/2410) - Remove the `--tools`/`--skip_tools` based `ext.when` gates from `conf/modules/*.config`: the decision is now taken in the workflow code (subworkflows get `tools`/`skip_tools` via `take:`, cache downloads are selected in `main.nf`)
 - [#2437](https://github.com/nf-core/sarek/pull/2437) - Move the VCFtools error ignore from `lofreq.config` to an `error_ignore` label on the patched `vcftools` module
+- [#2480](https://github.com/nf-core/sarek/pull/2480) - Pin GitHub Actions in `.github/workflows/ncbench.yml` to commit SHAs, declare top-level `permissions: contents: read`, and remove the mutable `mikefarah/yq@master` step ([#2462](https://github.com/nf-core/sarek/issues/2462))
 
 #### Fixed
 
