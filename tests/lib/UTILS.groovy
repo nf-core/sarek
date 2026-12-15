@@ -46,7 +46,7 @@ class UTILS {
         // freec_configs: Control-FREEC config files
         def freec_configs = getAllFilesFromPath(outdir, include: ['**/controlfreec/*/config.txt'])
         // csv_files: csv/*.csv, used to restart at a later --step
-        def csv_files = getAllFilesFromPath(outdir, include: ['csv/*.csv'])
+        def csv_files = getAllFilesFromPath(outdir, include: ['csv/*.csv'], ignore: [scenario.ignoreFiles])
 
         def assertion = []
         // getAllFilesFromPath returns relative paths (strings), so this resolves to an absolute path
