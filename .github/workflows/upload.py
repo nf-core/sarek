@@ -1,49 +1,13 @@
+"""Collect variant calling VCFs and upload them as a published Zenodo dataset."""
+
 import logging
-import requests
 import os
-import json
 
-"""
-This scripts collects all variant calling files and uploads them to Zenodo.
-1. A new Zenodo entry is created
-2. All files are uploaded
-3. Meta data is added: Pipeline version, authors
-4. Entry is published.
+import requests
 
-ATTENTION: Use sandbox links during development! They are set in each affected line as comment.
-            If you need to use the production Zenodo links, turn off publishing (see bottom).
-"""
+logger = logging.getLogger(__name__)
 
-headers = {"Content-Type": "application/json"}
-access_token = os.environ["ACCESS_TOKEN"]
-params = {"access_token": access_token}
-workspace_directory = os.environ["GITHUB_WORKSPACE"]
-pipeline_version = os.environ["PIPELINE_VERSION"]
-
-# TODO: replace sandbox link f"https://sandbox.zenodo.org/api/deposit/depositions"
-url = f"https://zenodo.org/api/deposit/depositions"
-
-# Create empty upload
-try:
-    r = requests.post(url, params=params, json={}, headers=headers)
-    r.raise_for_status()
-except requests.exceptions.RequestException as e:
-    raise SystemExit(e)
-
-logging.info("Create empty upload:\n")
-logging.info(r.json())
-logging.info(r.status_code)
-
-deposition_id = r.json()["id"]
-
-## Store deposition ID
-with open("deposition_id.txt", "w") as f:
-    f.write(str(deposition_id))
-
-# Upload a new file
-bucket_url = r.json()["links"]["bucket"]
-
-filenames = [
+FILENAMES = [
     "deepvariant/NA12878_75M/NA12878_75M.deepvariant.vcf.gz",
     "freebayes/NA12878_75M/NA12878_75M.freebayes.vcf.gz",
     "haplotypecaller/NA12878_75M/NA12878_75M.haplotypecaller.filtered.vcf.gz",
@@ -54,48 +18,78 @@ filenames = [
     "strelka/NA12878_200M/NA12878_200M.strelka.variants.vcf.gz",
 ]
 
-for file in filenames:
-    path = "./variant_calling/%s" % file
-    with open(path, "rb") as fp:
-        r = requests.put(
-            "%s/%s" % (bucket_url, os.path.basename(file)),
-            data=fp,
-            params=params,
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO)
+
+    access_token = os.environ["ACCESS_TOKEN"]
+    pipeline_version = os.environ["PIPELINE_VERSION"]
+    # Override ZENODO_API_URL with https://sandbox.zenodo.org/api for sandbox testing.
+    zenodo_api_url = os.environ.get("ZENODO_API_URL", "https://zenodo.org/api").rstrip(
+        "/"
+    )
+    depositions_url = f"{zenodo_api_url}/deposit/depositions"
+
+    with requests.Session() as session:
+        session.headers.update({"Authorization": f"Bearer {access_token}"})
+
+        r = session.post(depositions_url, json={}, timeout=60)
+        r.raise_for_status()
+        deposition = r.json()
+        deposition_id = deposition["id"]
+        bucket_url = deposition["links"]["bucket"].rstrip("/")
+        logger.info(
+            "Created empty deposition %s (status %s)", deposition_id, r.status_code
         )
-        logging.info(r.json())
 
-# Add metadata to uploaded file
-title = "WES benchmark results nf-core/sarek v{}".format(pipeline_version)
-data = {
-    "metadata": {
-        "title": title,
-        "upload_type": "dataset",
-        "description": "Variant calling results on benchmarking datasets produced with nf-core/sarek",
-        "creators": [
-            {"name": "Garcia, Maxime Ulysse", "affiliation": "Seqera, Barcelona"},
-            {"name": "Hanssen, Friederike", "affiliation": "Quantitative Biology Center, Tuebingen"},
-        ],
-    }
-}
+        for rel_path in FILENAMES:
+            path = os.path.join("./variant_calling", rel_path)
+            with open(path, "rb") as fp:
+                r = session.put(
+                    f"{bucket_url}/{os.path.basename(rel_path)}", data=fp, timeout=600
+                )
+                r.raise_for_status()
+            logger.info(
+                "Uploaded %s (status %s)", os.path.basename(rel_path), r.status_code
+            )
 
-# TODO replace sandbox link https://sandbox.zenodo.org/api/deposit/depositions/ https://zenodo.org/api/deposit/depositions/
-r = requests.put(
-    "https://zenodo.org/api/deposit/depositions/%s" % deposition_id,
-    params=params,
-    data=json.dumps(data),
-    headers=headers,
-)
+        metadata = {
+            "metadata": {
+                "title": f"WES benchmark results nf-core/sarek v{pipeline_version}",
+                "upload_type": "dataset",
+                "description": "Variant calling results on benchmarking datasets produced with nf-core/sarek",
+                "creators": [
+                    {
+                        "name": "Garcia, Maxime Ulysse",
+                        "affiliation": "Seqera, Barcelona",
+                    },
+                    {
+                        "name": "Hanssen, Friederike",
+                        "affiliation": "Quantitative Biology Center, Tuebingen",
+                    },
+                ],
+            }
+        }
+        r = session.put(f"{depositions_url}/{deposition_id}", json=metadata, timeout=60)
+        r.raise_for_status()
+        logger.info(
+            "Updated metadata for deposition %s (status %s)",
+            deposition_id,
+            r.status_code,
+        )
 
-logging.info("Add metadata: ")
-logging.info(r.status_code)
-logging.info(r.json())
+        r = session.post(
+            f"{depositions_url}/{deposition_id}/actions/publish", timeout=60
+        )
+        r.raise_for_status()
+        logger.info("Published deposition %s (status %s)", deposition_id, r.status_code)
 
-# TODO only uncomment once everything works, replace sandbox link: "https://sandbox.zenodo.org/api/deposit/depositions/%s/actions/publish"
-# Publish this
-try:
-    r = requests.post("https://zenodo.org/api/deposit/depositions/%s/actions/publish" % deposition_id, params=params)
-    r.raise_for_status()
-except requests.exceptions.RequestException as e:
-    raise SystemExit(e)
-logging.info("Publish data status code: ")
-logging.info(r.status_code)
+    with open("deposition_id.txt", "w", encoding="utf-8") as f:
+        f.write(str(deposition_id))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except requests.exceptions.RequestException as e:
+        raise SystemExit(e)
