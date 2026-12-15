@@ -37,8 +37,8 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     )
     ch_scenario_file = FILL_SCENARIO_FILE.out.rendered
 
-    cram_normal = ch_cram.map { meta, normal_cram, normal_crai, _tumor_cram, _tumor_crai -> [meta + [match_id: meta.normal_id], normal_cram, normal_crai] }
-    cram_tumor = ch_cram.map { meta, _normal_cram, _normal_crai, tumor_cram, tumor_crai -> [meta + [match_id: meta.normal_id], tumor_cram, tumor_crai] }
+    cram_normal = ch_cram.map { meta, normal_cram, normal_crai, _tumor_cram, _tumor_crai -> [meta, normal_cram, normal_crai] }
+    cram_tumor = ch_cram.map { meta, _normal_cram, _normal_crai, tumor_cram, tumor_crai -> [meta, tumor_cram, tumor_crai] }
 
     // Estimate alignment properties
     ALIGNMENTPROPERTIES_TUMOR(
@@ -73,9 +73,9 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
         other: meta.variantcaller != 'strelka'
     }
 
-    // Group somatic strelka SNVs and INDELs by sample for concatenation
+    // Group somatic strelka SNVs and INDELs by pair for concatenation
     ch_somatic_strelka_grouped = ch_somatic_branched.strelka
-        .map { meta, vcf, tbi -> [[meta.normal_id, meta.patient], meta, vcf, tbi] }
+        .map { meta, vcf, tbi -> [[meta.id, meta.normal_id, meta.patient], meta, vcf, tbi] }
         .groupTuple(by: 0)
         .map { _key, meta, vcf_list, tbi_list ->
             [meta[0], vcf_list, tbi_list]
@@ -101,32 +101,39 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
         )
         .map { key, vcf, tbi -> [key[0], vcf, tbi] }
 
-    def somatic_with_key = ch_somatic_vcf_conc.map { meta, vcf, tbi ->
-        [[id: meta.normal_id, variantcaller: meta.variantcaller], meta, vcf, tbi]
+    // Pair every somatic VCF of a normal with its germline VCF while retaining unmatched somatic VCFs
+    def somatic_by_normal = ch_somatic_vcf_conc
+        .map { meta, vcf, tbi ->
+            [[id: meta.normal_id, patient: meta.patient, variantcaller: meta.variantcaller], [meta, vcf, tbi]]
+        }
+        .groupTuple(by: 0)
+
+    def germline_by_normal = ch_germline_vcf_tbi.map { meta, vcf, tbi ->
+        [[id: meta.id, patient: meta.patient, variantcaller: meta.variantcaller], [meta, vcf, tbi]]
     }
 
-    def germline_with_key = ch_germline_vcf_tbi.map { meta, vcf, tbi ->
-        [[id: meta.id, variantcaller: meta.variantcaller], meta, vcf, tbi]
-    }
+    def matching_pairs = somatic_by_normal
+        .join(germline_by_normal, failOnDuplicate: true, remainder: true)
+        .filter { _key, somatic_list, _germline -> somatic_list != null }
+        .flatMap { _key, somatic_list, germline ->
+            somatic_list.collect { somatic -> [somatic, germline] }
+        }
 
-    def matching_pairs = somatic_with_key.join(germline_with_key, failOnMismatch: false)
-
-    // Branch based on whether a matching germline VCF was found
-    def branched = matching_pairs.branch { pair ->
-        matched: pair.size() == 7
-        unmatched: pair.size() == 4
+    def branched = matching_pairs.branch { _somatic, germline ->
+        matched: germline != null
+        unmatched: true
     }
 
     MERGE_GERMLINE_SOMATIC_VCFS(
-        branched.matched.map { _key, meta_somatic, somatic_vcf, somatic_tbi, _meta_germline, germline_vcf, germline_tbi ->
-            [meta_somatic, [somatic_vcf, germline_vcf], [somatic_tbi, germline_tbi], []]
+        branched.matched.map { somatic, germline ->
+            [somatic[0], [somatic[1], germline[1]], [somatic[2], germline[2]], []]
         },
-        ch_fasta.combine(ch_fasta_fai).map{ meta_fasta_, fasta, _meta_fai, fai -> [meta_fasta_, fasta, fai]}.collect()
+        ch_fasta.combine(ch_fasta_fai).map { meta_fasta_, fasta, _meta_fai, fai -> [meta_fasta_, fasta, fai] }.collect()
     )
 
     // Combine merged VCFs with unmatched somatic VCFs
     ch_vcf = MERGE_GERMLINE_SOMATIC_VCFS.out.vcf.mix(
-        branched.unmatched.map { _key, meta, vcf, _tbi -> [meta, vcf] }
+        branched.unmatched.map { somatic, _germline -> [somatic[0], somatic[1]] }
     )
 
     //
@@ -138,23 +145,14 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     )
 
     //
-    // SPLIT VCF CHUNKS - create chunked VCFs for both tumor and normal preprocessing
+    // SPLIT VCF CHUNKS
     //
-    ch_chunked_tumor_vcfs = RBT_VCFSPLIT.out.bcfchunks
+    ch_chunked_vcfs = RBT_VCFSPLIT.out.bcfchunks
         .transpose()
         .map { meta, vcf_chunked ->
             [
+                [meta.id, meta.patient, meta.normal_id],
                 meta + [chunk: vcf_chunked.name.split(/\./)[-2]],
-                vcf_chunked,
-            ]
-        }
-
-    // Create chunked VCFs with normal metadata for normal preprocessing
-    ch_chunked_normal_vcfs = RBT_VCFSPLIT.out.bcfchunks
-        .transpose()
-        .map { meta, vcf_chunked ->
-            [
-                meta + [match_id: meta.normal_id, chunk: vcf_chunked.name.split(/\./)[-2]],
                 vcf_chunked,
             ]
         }
@@ -163,22 +161,18 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     // PREPROCESS VCF WITH TUMOR CRAM
     //
 
-    // Create base channels for data that will be replicated for each chunk
     ch_cram_tumor = cram_tumor
         .join(ALIGNMENTPROPERTIES_TUMOR.out.alignment_properties_json, failOnMismatch: true, failOnDuplicate: true)
-        .map { meta, cram, crai, json -> [meta.id, meta, cram, crai, json] }
+        .map { meta, cram, crai, json -> [[meta.id, meta.patient, meta.normal_id], meta, cram, crai, json] }
 
-    ch_input_tumor_preprocess_chunked = ch_chunked_tumor_vcfs
-        .map { meta, vcf -> [meta.id, meta, vcf] }
+    ch_input_tumor_preprocess_chunked = ch_chunked_vcfs
         .combine(ch_cram_tumor, by: 0)
         .combine(ch_fasta)
         .combine(ch_fasta_fai)
-        .map { _id, meta_vcf, vcf, meta_cram, tumor_cram, tumor_crai, alignment_json, _meta_fasta, fasta, _meta_fai, fai ->
+        .map { _key, meta_vcf, vcf, meta_cram, tumor_cram, tumor_crai, alignment_json, _meta_fasta, fasta, _meta_fai, fai ->
             [
-                meta_cram + [
-                    variantcaller: meta_vcf.variantcaller,
+                meta_cram + meta_vcf + [
                     postprocess: 'varlociraptor',
-                    chunk: meta_vcf.chunk,
                 ],
                 tumor_cram,
                 tumor_crai,
@@ -197,20 +191,17 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     // PREPROCESS VCF WITH NORMAL CRAM
     //
 
-    // Create base channels for data that will be replicated for each chunk
     ch_cram_alignment = cram_normal
         .join(ALIGNMENTPROPERTIES_NORMAL.out.alignment_properties_json, failOnMismatch: true, failOnDuplicate: true)
-        .map { meta, cram, crai, json -> [meta.match_id, meta, cram, crai, json] }
+        .map { meta, cram, crai, json -> [[meta.id, meta.patient, meta.normal_id], meta, cram, crai, json] }
 
-    ch_input_normal_preprocess_chunked = ch_chunked_normal_vcfs
-        .map { meta, vcf -> [meta.match_id, meta, vcf] }
+    ch_input_normal_preprocess_chunked = ch_chunked_vcfs
         .combine(ch_cram_alignment, by: 0)
         .combine(ch_fasta)
         .combine(ch_fasta_fai)
-        .map { _match_id, meta_vcf, vcf, meta_cram, normal_cram, normal_crai, alignment_json, _meta_fasta, fasta, _meta_fai, fai ->
+        .map { _key, meta_vcf, vcf, meta_cram, normal_cram, normal_crai, alignment_json, _meta_fasta, fasta, _meta_fai, fai ->
             [
-                meta_vcf + [
-                    id: meta_cram.id,
+                meta_cram + meta_vcf + [
                     postprocess: 'varlociraptor',
                 ],
                 normal_cram,
@@ -230,11 +221,10 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
     // CALL VARIANTS WITH VARLOCIRAPTOR
     //
     ch_normal_for_join = PREPROCESS_NORMAL.out.bcf
-        .map { meta, normal_bcf -> [[meta.patient, meta.match_id, meta.chunk, meta.variantcaller], meta, normal_bcf] }
+        .map { meta, normal_bcf -> [[meta.id, meta.patient, meta.normal_id, meta.chunk, meta.variantcaller], meta, normal_bcf] }
 
     ch_tumor_for_join = PREPROCESS_TUMOR.out.bcf
-        .map { meta, tumor_bcf -> [[meta.patient, meta.normal_id, meta.chunk, meta.variantcaller], meta, tumor_bcf] }
-
+        .map { meta, tumor_bcf -> [[meta.id, meta.patient, meta.normal_id, meta.chunk, meta.variantcaller], meta, tumor_bcf] }
 
     ch_normal_tumor_for_join = ch_normal_for_join
         .join(
@@ -243,19 +233,19 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
             failOnMismatch: true,
             failOnDuplicate: true,
         )
-        .map { _id, meta_normal, normal_bcf, _meta_tumor, tumor_bcf ->
+        .map { _key, meta_normal, normal_bcf, _meta_tumor, tumor_bcf ->
             [meta_normal, [normal_bcf, tumor_bcf]]
         }
 
     ch_vcf_for_callvariants = ch_normal_tumor_for_join
         .map { meta, bcfs ->
-            [meta.id, meta, bcfs]
+            [[meta.id, meta.patient, meta.normal_id], meta, bcfs]
         }
         .combine(
-            ch_scenario_file.map { meta, scenario_file -> [meta.id, scenario_file] },
+            ch_scenario_file.map { meta, scenario_file -> [[meta.id, meta.patient, meta.normal_id], scenario_file] },
             by: 0
         )
-        .map { _id, meta, bcfs, scenario_file ->
+        .map { _key, meta, bcfs, scenario_file ->
             [meta, bcfs, scenario_file, ["normal", "tumor"]]
         }
 
