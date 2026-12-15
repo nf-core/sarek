@@ -222,7 +222,7 @@ By default, the following parameters are used for BBSplit `ambiguous2=best maxin
 
 #### BWA-mem3
 
-[BWA-mem3](https://github.com/fg-labs/bwa-mem3) is derived from BWA-mem2 and uses its index (`--bwamem2`). The aligned reads are then coordinate-sorted (or name-sorted if [`GATK MarkDuplicatesSpark`](https://gatk.broadinstitute.org/hc/en-us/articles/5358833264411-MarkDuplicatesSpark) is used for duplicate marking) with [samtools](https://www.htslib.org/doc/samtools.html).
+[BWA-mem3](https://github.com/fg-labs/bwa-mem3) is derived from BWA-mem2 and reads the BWA-mem2 index (`--bwamem3`). The aligned reads are then coordinate-sorted (or name-sorted if [`GATK MarkDuplicatesSpark`](https://gatk.broadinstitute.org/hc/en-us/articles/5358833264411-MarkDuplicatesSpark) is used for duplicate marking) with [samtools](https://www.htslib.org/doc/samtools.html).
 
 #### DragMap
 

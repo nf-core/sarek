@@ -33,6 +33,7 @@ workflow PREPARE_GENOME {
     bcftools_annotations_tbi_in   // params.bcftools_annotations
     bwa_in                        // params.bwa
     bwamem2_in                    // params.bwamem2
+    bwamem3_in                    // params.bwamem3
     chr_dir_in                    // params.chr_dir
     contamination_resource_in     // params.contamination_resource
     contamination_resource_tbi_in // params.contamination_resource_tbi
@@ -72,12 +73,16 @@ workflow PREPARE_GENOME {
         else if (aligner == "bwa-mem" || aligner == "sentieon-bwamem" || aligner == "parabricks") {
             index_alignment = channel.fromPath(bwa_in).map { index -> [[id: 'bwa'], index] }.collect()
         }
-        else if (!bwamem2_in && (aligner == 'bwa-mem2' || aligner == 'bwa-mem3')) {
+        else if ((!bwamem2_in && aligner == 'bwa-mem2') || (!bwamem3_in && aligner == 'bwa-mem3')) {
+            // bwa-mem3 reads the bwa-mem2 index
             BWAMEM2_INDEX(fasta)
             index_alignment = BWAMEM2_INDEX.out.index.collect()
         }
-        else if (aligner == 'bwa-mem2' || aligner == 'bwa-mem3') {
+        else if (aligner == 'bwa-mem2') {
             index_alignment = channel.fromPath(bwamem2_in).map { index -> [[id: 'bwamem2'], index] }.collect()
+        }
+        else if (aligner == 'bwa-mem3') {
+            index_alignment = channel.fromPath(bwamem3_in).map { index -> [[id: 'bwamem3'], index] }.collect()
         }
         else if (!dragmap_in && aligner == 'dragmap') {
             DRAGMAP_HASHTABLE(fasta)

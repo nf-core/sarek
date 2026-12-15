@@ -1002,8 +1002,16 @@
                     "format": "directory-path",
                     "exists": true,
                     "fa_icon": "fas fa-copy",
-                    "description": "Path to bwa-mem2 mem indices, also used by bwa-mem3.",
-                    "help_text": "If you use AWS iGenomes, this has already been set for you appropriately.\n\nIf you wish to recompute indices available on igenomes, set `--bwamem2 false`.\n\n> **NB** If none provided, will be generated automatically from the FASTA reference, if `--aligner bwa-mem2` or `--aligner bwa-mem3` is specified. Combine with `--save_reference` to save for future runs."
+                    "description": "Path to bwa-mem2 mem indices.",
+                    "help_text": "If you use AWS iGenomes, this has already been set for you appropriately.\n\nIf you wish to recompute indices available on igenomes, set `--bwamem2 false`.\n\n> **NB** If none provided, will be generated automatically from the FASTA reference, if `--aligner bwa-mem2` is specified. Combine with `--save_reference` to save for future runs."
+                },
+                "bwamem3": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-copy",
+                    "description": "Path to bwa-mem3 mem indices. bwa-mem3 reads the bwa-mem2 index, so this can point to a bwa-mem2 index.",
+                    "help_text": "If you use AWS iGenomes, this has already been set for you appropriately, to the bwa-mem2 index.\n\nIf you wish to recompute indices available on igenomes, set `--bwamem3 false`.\n\n> **NB** If none provided, a bwa-mem2 index will be generated automatically from the FASTA reference, if `--aligner bwa-mem3` is specified. Combine with `--save_reference` to save for future runs."
                 },
                 "chr_dir": {
                     "type": "string",

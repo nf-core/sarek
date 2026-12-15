@@ -31,6 +31,7 @@ params.ascat_loci_gc              = getGenomeAttribute('ascat_loci_gc')
 params.ascat_loci_rt              = getGenomeAttribute('ascat_loci_rt')
 params.bwa                        = getGenomeAttribute('bwa')
 params.bwamem2                    = getGenomeAttribute('bwamem2')
+params.bwamem3                    = getGenomeAttribute('bwamem3')
 params.cf_chrom_len               = getGenomeAttribute('cf_chrom_len')
 params.chr_dir                    = getGenomeAttribute('chr_dir')
 params.contamination_resource     = getGenomeAttribute('contamination_resource')
@@ -108,6 +109,7 @@ workflow NFCORE_SAREK {
         params.bcftools_annotations_tbi,
         params.bwa,
         params.bwamem2,
+        params.bwamem3,
         params.chr_dir,
         params.contamination_resource,
         params.contamination_resource_tbi,
