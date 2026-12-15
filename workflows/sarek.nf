@@ -256,6 +256,14 @@ workflow SAREK {
                 tools,
                 step,
                 sentieon_consensus,
+                params.outdir,
+                params.save_mapped,
+                params.split_fastq,
+                params.trim_fastq,
+                params.umi_in_read_header,
+                params.umi_location,
+                params.umi_read_structure,
+                params.use_gatk_spark,
             )
 
             // Gather preprocessing output
