@@ -1,14 +1,12 @@
 //
 // MAPPING
 //
-// For all modules here:
-// A when clause condition is defined in the conf/modules.config to determine if the module should be run
 
-include { BWAMEM2_MEM            } from '../../../modules/nf-core/bwamem2/mem/main'
-include { BWAMEM3_MEM            } from '../../../modules/nf-core/bwamem3/mem/main'
-include { BWA_MEM as BWAMEM1_MEM } from '../../../modules/nf-core/bwa/mem/main'
-include { DRAGMAP_ALIGN          } from '../../../modules/nf-core/dragmap/align/main'
-include { SENTIEON_BWAMEM        } from '../../../modules/nf-core/sentieon/bwamem/main'
+include { BWAMEM2_MEM            } from '../../../modules/nf-core/bwamem2/mem'
+include { BWAMEM3_MEM            } from '../../../modules/nf-core/bwamem3/mem'
+include { BWA_MEM as BWAMEM1_MEM } from '../../../modules/nf-core/bwa/mem'
+include { DRAGMAP_ALIGN          } from '../../../modules/nf-core/dragmap/align'
+include { SENTIEON_BWAMEM        } from '../../../modules/nf-core/sentieon/bwamem'
 
 workflow FASTQ_ALIGN {
     take:
@@ -23,13 +21,13 @@ workflow FASTQ_ALIGN {
 
     reports = channel.empty()
 
-    // Only one of the following should be run
-    BWAMEM1_MEM(reads, index, [[id:'no_fasta'], []], sort) // If aligner is bwa-mem
-    BWAMEM2_MEM(reads, index, [[id:'no_fasta'], []], sort) // If aligner is bwa-mem2
+    // Only the selected aligner gets reads
+    BWAMEM1_MEM(reads.filter { _meta, _reads -> aligner == 'bwa-mem' }, index, [[id:'no_fasta'], []], sort)
+    BWAMEM2_MEM(reads.filter { _meta, _reads -> aligner == 'bwa-mem2' }, index, [[id:'no_fasta'], []], sort)
     BWAMEM3_MEM(reads.filter { _meta, _reads -> aligner == 'bwa-mem3' }, index, [[id:'no_fasta'], []], sort, false) // bwa-mem3 uses the bwa-mem2 index
-    DRAGMAP_ALIGN(reads, index, [[id:'no_fasta'], []], sort) // If aligner is dragmap
+    DRAGMAP_ALIGN(reads.filter { _meta, _reads -> aligner == 'dragmap' }, index, [[id:'no_fasta'], []], sort)
     // The sentieon-bwamem-module does sorting as part of the conversion from sam to bam.
-    SENTIEON_BWAMEM(reads, index, fasta, fasta_fai) // If aligner is sentieon-bwamem
+    SENTIEON_BWAMEM(reads.filter { _meta, _reads -> aligner == 'sentieon-bwamem' }, index, fasta, fasta_fai)
 
     // Get the bam files from the aligner
     // Only one aligner is run
