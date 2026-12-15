@@ -17,6 +17,7 @@ workflow FASTQ_ALIGN {
     sort  // boolean: [mandatory] true -> sort, false -> don't sort
     fasta
     fasta_fai
+    aligner // string: [mandatory] aligner used to map the reads
 
     main:
 
@@ -25,7 +26,7 @@ workflow FASTQ_ALIGN {
     // Only one of the following should be run
     BWAMEM1_MEM(reads, index, [[id:'no_fasta'], []], sort) // If aligner is bwa-mem
     BWAMEM2_MEM(reads, index, [[id:'no_fasta'], []], sort) // If aligner is bwa-mem2
-    BWAMEM3_MEM(reads, index, [[id:'no_fasta'], []], sort, false) // If aligner is bwa-mem3, with the bwa-mem2 index
+    BWAMEM3_MEM(reads.filter { _meta, _reads -> aligner == 'bwa-mem3' }, index, [[id:'no_fasta'], []], sort, false) // bwa-mem3 uses the bwa-mem2 index
     DRAGMAP_ALIGN(reads, index, [[id:'no_fasta'], []], sort) // If aligner is dragmap
     // The sentieon-bwamem-module does sorting as part of the conversion from sam to bam.
     SENTIEON_BWAMEM(reads, index, fasta, fasta_fai) // If aligner is sentieon-bwamem
