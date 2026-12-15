@@ -24,42 +24,44 @@
     GENOME PARAMETER VALUES
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
-params.ascat_alleles           = getGenomeAttribute('ascat_alleles')
-params.ascat_genome            = getGenomeAttribute('ascat_genome')
-params.ascat_loci              = getGenomeAttribute('ascat_loci')
-params.ascat_loci_gc           = getGenomeAttribute('ascat_loci_gc')
-params.ascat_loci_rt           = getGenomeAttribute('ascat_loci_rt')
-params.bwa                     = getGenomeAttribute('bwa')
-params.bwamem2                 = getGenomeAttribute('bwamem2')
-params.cf_chrom_len            = getGenomeAttribute('cf_chrom_len')
-params.chr_dir                 = getGenomeAttribute('chr_dir')
-params.dbsnp                   = getGenomeAttribute('dbsnp')
-params.dbsnp_tbi               = getGenomeAttribute('dbsnp_tbi')
-params.dbsnp_vqsr              = getGenomeAttribute('dbsnp_vqsr')
-params.dict                    = getGenomeAttribute('dict')
-params.dragmap                 = getGenomeAttribute('dragmap')
-params.fasta                   = getGenomeAttribute('fasta')
-params.fasta_fai               = getGenomeAttribute('fasta_fai')
-params.germline_resource       = getGenomeAttribute('germline_resource')
-params.germline_resource_tbi   = getGenomeAttribute('germline_resource_tbi')
-params.intervals               = getGenomeAttribute('intervals')
-params.known_indels            = getGenomeAttribute('known_indels')
-params.known_indels_tbi        = getGenomeAttribute('known_indels_tbi')
-params.known_indels_vqsr       = getGenomeAttribute('known_indels_vqsr')
-params.known_snps              = getGenomeAttribute('known_snps')
-params.known_snps_tbi          = getGenomeAttribute('known_snps_tbi')
-params.known_snps_vqsr         = getGenomeAttribute('known_snps_vqsr')
-params.mappability             = getGenomeAttribute('mappability')
-params.msisensor2_models       = getGenomeAttribute('msisensor2_models')
-params.msisensorpro_scan       = getGenomeAttribute('msisensorpro_scan')
-params.ngscheckmate_bed        = getGenomeAttribute('ngscheckmate_bed')
-params.pon                     = getGenomeAttribute('pon')
-params.pon_tbi                 = getGenomeAttribute('pon_tbi')
-params.sentieon_dnascope_model = getGenomeAttribute('sentieon_dnascope_model')
-params.snpeff_db               = getGenomeAttribute('snpeff_db')
-params.vep_cache_version       = getGenomeAttribute('vep_cache_version')
-params.vep_genome              = getGenomeAttribute('vep_genome')
-params.vep_species             = getGenomeAttribute('vep_species')
+params.ascat_alleles              = getGenomeAttribute('ascat_alleles')
+params.ascat_genome               = getGenomeAttribute('ascat_genome')
+params.ascat_loci                 = getGenomeAttribute('ascat_loci')
+params.ascat_loci_gc              = getGenomeAttribute('ascat_loci_gc')
+params.ascat_loci_rt              = getGenomeAttribute('ascat_loci_rt')
+params.bwa                        = getGenomeAttribute('bwa')
+params.bwamem2                    = getGenomeAttribute('bwamem2')
+params.cf_chrom_len               = getGenomeAttribute('cf_chrom_len')
+params.chr_dir                    = getGenomeAttribute('chr_dir')
+params.contamination_resource     = getGenomeAttribute('contamination_resource')
+params.contamination_resource_tbi = getGenomeAttribute('contamination_resource_tbi')
+params.dbsnp                      = getGenomeAttribute('dbsnp')
+params.dbsnp_tbi                  = getGenomeAttribute('dbsnp_tbi')
+params.dbsnp_vqsr                 = getGenomeAttribute('dbsnp_vqsr')
+params.dict                       = getGenomeAttribute('dict')
+params.dragmap                    = getGenomeAttribute('dragmap')
+params.fasta                      = getGenomeAttribute('fasta')
+params.fasta_fai                  = getGenomeAttribute('fasta_fai')
+params.germline_resource          = getGenomeAttribute('germline_resource')
+params.germline_resource_tbi      = getGenomeAttribute('germline_resource_tbi')
+params.intervals                  = getGenomeAttribute('intervals')
+params.known_indels               = getGenomeAttribute('known_indels')
+params.known_indels_tbi           = getGenomeAttribute('known_indels_tbi')
+params.known_indels_vqsr          = getGenomeAttribute('known_indels_vqsr')
+params.known_snps                 = getGenomeAttribute('known_snps')
+params.known_snps_tbi             = getGenomeAttribute('known_snps_tbi')
+params.known_snps_vqsr            = getGenomeAttribute('known_snps_vqsr')
+params.mappability                = getGenomeAttribute('mappability')
+params.msisensor2_models          = getGenomeAttribute('msisensor2_models')
+params.msisensorpro_scan          = getGenomeAttribute('msisensorpro_scan')
+params.ngscheckmate_bed           = getGenomeAttribute('ngscheckmate_bed')
+params.pon                        = getGenomeAttribute('pon')
+params.pon_tbi                    = getGenomeAttribute('pon_tbi')
+params.sentieon_dnascope_model    = getGenomeAttribute('sentieon_dnascope_model')
+params.snpeff_db                  = getGenomeAttribute('snpeff_db')
+params.vep_cache_version          = getGenomeAttribute('vep_cache_version')
+params.vep_genome                 = getGenomeAttribute('vep_genome')
+params.vep_species                = getGenomeAttribute('vep_species')
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -70,6 +72,8 @@ params.vep_species             = getGenomeAttribute('vep_species')
 include { SAREK                            } from './workflows/sarek'
 include { PIPELINE_COMPLETION              } from './subworkflows/local/utils_nfcore_sarek_pipeline'
 include { PIPELINE_INITIALISATION          } from './subworkflows/local/utils_nfcore_sarek_pipeline'
+include { intervalsParam                   } from './subworkflows/local/utils_nfcore_sarek_pipeline'
+include { intervalsChecked                 } from './subworkflows/local/utils_nfcore_sarek_pipeline'
 include { PREPARE_GENOME                   } from './subworkflows/local/prepare_genome'
 include { PREPARE_INTERVALS                } from './subworkflows/local/prepare_intervals'
 include { PREPARE_REFERENCE_CNVKIT         } from './subworkflows/local/prepare_reference_cnvkit'
@@ -88,6 +92,8 @@ include { samplesheetToList                } from 'plugin/nf-schema'
 workflow NFCORE_SAREK {
     take:
     samplesheet
+    tools
+    skip_tools
 
     main:
     // build indexes if needed
@@ -103,12 +109,16 @@ workflow NFCORE_SAREK {
         params.bwa,
         params.bwamem2,
         params.chr_dir,
+        params.contamination_resource,
+        params.contamination_resource_tbi,
         params.dbsnp,
         params.dbsnp_tbi,
         params.dict,
         params.dragmap,
         params.fasta,
         params.fasta_fai,
+        params.force_call_alleles,
+        params.force_call_alleles_tbi,
         params.germline_resource,
         params.germline_resource_tbi,
         params.known_indels,
@@ -121,12 +131,12 @@ workflow NFCORE_SAREK {
         params.pon_tbi,
         params.aligner,
         params.step,
-        params.tools ?: 'no_tools',
+        tools,
         params.vep_include_fasta,
     )
 
     // Build intervals if needed
-    PREPARE_INTERVALS(PREPARE_GENOME.out.fasta_fai, params.intervals, params.no_intervals, params.nucleotides_per_second, params.outdir, params.step)
+    PREPARE_INTERVALS(PREPARE_GENOME.out.fasta_fai, intervalsParam(), params.no_intervals, params.nucleotides_per_second, params.outdir, params.step, intervalsChecked())
 
     // Intervals for speed up preprocessing/variant calling by spread/gather
     // [interval.bed] all intervals in one file
@@ -151,7 +161,7 @@ workflow NFCORE_SAREK {
         [num_intervals < 1 ? [] : file[0], num_intervals < 1 ? [] : file[1], num_intervals]
     }
 
-    if (params.tools && params.tools.split(',').contains('cnvkit')) {
+    if ('cnvkit' in tools) {
         if (params.cnvkit_reference) {
             cnvkit_reference = channel.fromPath(params.cnvkit_reference).collect()
         }
@@ -173,8 +183,11 @@ workflow NFCORE_SAREK {
     // Download cache
     if (params.download_cache) {
         // Assuming that even if the cache is provided, if the user specify download_cache, sarek will download the cache
+        // Only download the cache(s) of the requested annotation tool(s): an empty input channel means the download process does not run
         ensemblvep_info = channel.of([[id: "${params.vep_cache_version}_${params.vep_genome}"], params.vep_genome, params.vep_species, params.vep_cache_version])
+            .filter { 'vep' in tools || 'merge' in tools }
         snpeff_info = channel.of([[id: "${params.snpeff_db}"], params.snpeff_db])
+            .filter { 'snpeff' in tools || 'merge' in tools }
         CACHE_DOWNLOAD_ENSEMBLVEP_SNPEFF(ensemblvep_info, snpeff_info, params.vep_cache_preflight_check)
         snpeff_cache = CACHE_DOWNLOAD_ENSEMBLVEP_SNPEFF.out.snpeff_cache
         vep_cache = CACHE_DOWNLOAD_ENSEMBLVEP_SNPEFF.out.ensemblvep_cache
@@ -187,10 +200,10 @@ workflow NFCORE_SAREK {
             params.vep_custom_args,
             params.vep_genome,
             params.vep_species,
-            (params.vep_cache && params.tools && (params.tools.split(',').contains("vep") || params.tools.split(',').contains('merge'))),
+            (params.vep_cache && ("vep" in tools || 'merge' in tools)),
             params.snpeff_cache,
             params.snpeff_db,
-            (params.snpeff_cache && params.tools && (params.tools.split(',').contains("snpeff") || params.tools.split(',').contains('merge'))),
+            (params.snpeff_cache && ("snpeff" in tools || 'merge' in tools)),
             "Please refer to https://nf-co.re/sarek/docs/usage/#how-to-customise-snpeff-and-vep-annotation for more information.",
         )
 
@@ -199,6 +212,10 @@ workflow NFCORE_SAREK {
     }
 
     vep_extra_files = []
+
+    if (params.vep_loftee && params.vep_loftee_gerp_bigwig) {
+        vep_extra_files.add(file(params.vep_loftee_gerp_bigwig, checkIfExists: true))
+    }
 
     if (params.dbnsfp && params.dbnsfp_tbi) {
         vep_extra_files.add(file(params.dbnsfp, checkIfExists: true))
@@ -262,7 +279,7 @@ workflow NFCORE_SAREK {
 
     // Prepare SnpSift databases (build if vardb not provided, returns tuple for SNPSIFT_ANNMEM)
     ch_snpsift_db = channel.value([[], [], [], [], []])
-    if (params.tools && params.tools.split(',').contains('snpsift') && snpsift_db_configs) {
+    if ('snpsift' in tools && snpsift_db_configs) {
         PREPARE_SNPSIFT_DATABASES(snpsift_db_configs)
         ch_snpsift_db = PREPARE_SNPSIFT_DATABASES.out.db_tuple
     }
@@ -273,9 +290,11 @@ workflow NFCORE_SAREK {
     SAREK(
         samplesheet,
         params.aligner,
-        params.skip_tools ?: 'no_tools',
+        params.group_by_umi_strategy,
+        skip_tools,
         params.step,
-        params.tools ?: 'no_tools',
+        tools,
+        params.wes,
         PREPARE_GENOME.out.ascat_alleles,
         PREPARE_GENOME.out.ascat_loci,
         PREPARE_GENOME.out.ascat_loci_gc,
@@ -294,8 +313,13 @@ workflow NFCORE_SAREK {
         PREPARE_GENOME.out.dict,
         PREPARE_GENOME.out.fasta,
         PREPARE_GENOME.out.fasta_fai,
+        PREPARE_GENOME.out.force_call_alleles,
+        PREPARE_GENOME.out.force_call_alleles_tbi,
         PREPARE_GENOME.out.germline_resource,
         PREPARE_GENOME.out.germline_resource_tbi,
+        PREPARE_GENOME.out.contamination_resource,
+        PREPARE_GENOME.out.contamination_resource_tbi,
+        (params.contamination_resource || params.germline_resource) as boolean,
         PREPARE_GENOME.out.index_alignment,
         intervals_and_num_intervals,
         intervals_bed_combined,
@@ -316,14 +340,15 @@ workflow NFCORE_SAREK {
         PREPARE_GENOME.out.pon,
         PREPARE_GENOME.out.pon_tbi,
         params.sentieon_dnascope_model ? channel.fromPath(params.sentieon_dnascope_model).collect() : channel.value([]),
+        channel.value(params.varnet_resources ?: []),
         params.varlociraptor_chunk_size,
         params.varlociraptor_events_germline,
         params.varlociraptor_events_somatic,
         params.varlociraptor_events_tumor_only,
         params.varlociraptor_fdr,
-        params.varlociraptor_scenario_germline ? channel.fromPath(params.varlociraptor_scenario_germline).map { scenario -> [[id: scenario.baseName - '.yte'], scenario] }.collect() : channel.fromPath("${projectDir}/assets/varlociraptor_germline.yte.yaml").collect(),
-        params.varlociraptor_scenario_somatic ? channel.fromPath(params.varlociraptor_scenario_somatic).map { scenario -> [[id: scenario.baseName - '.yte'], scenario] }.collect() : channel.fromPath("${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect(),
-        params.varlociraptor_scenario_tumor_only ? channel.fromPath(params.varlociraptor_scenario_tumor_only).map { scenario -> [[id: scenario.baseName - '.yte'], scenario] }.collect() : channel.fromPath("${projectDir}/assets/varlociraptor_tumor_only.yte.yaml").collect(),
+        params.varlociraptor_scenario_germline ? channel.fromPath(params.varlociraptor_scenario_germline).collect() : channel.fromPath("${projectDir}/assets/varlociraptor_germline.yte.yaml").collect(),
+        params.varlociraptor_scenario_somatic ? channel.fromPath(params.varlociraptor_scenario_somatic).collect() : channel.fromPath("${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect(),
+        params.varlociraptor_scenario_tumor_only ? channel.fromPath(params.varlociraptor_scenario_tumor_only).collect() : channel.fromPath("${projectDir}/assets/varlociraptor_tumor_only.yte.yaml").collect(),
         snpeff_cache,
         params.snpeff_db,
         vep_cache,
@@ -348,24 +373,33 @@ workflow NFCORE_SAREK {
 workflow {
 
     main:
+    // Parse once, lowercased: the rest of the pipeline treats --tools / --skip_tools as Lists (same rule as process.ext.tools in nextflow.config)
+    def tools      = (params.tools      ?: '').toLowerCase().tokenize(',')
+    def skip_tools = (params.skip_tools ?: '').toLowerCase().tokenize(',')
+
     //
     // SUBWORKFLOW: Run initialisation tasks
     //
     PIPELINE_INITIALISATION(
         params.version,
         params.validate_params,
+        params.monochrome_logs,
         args,
         params.outdir,
         params.input,
         params.help,
         params.help_full,
-        params.show_hidden
+        params.show_hidden,
+        params.vep_loftee,
+        params.vep_loftee_gerp_bigwig,
+        skip_tools,
+        tools,
     )
 
     //
     // WORKFLOW: Run main workflow
     //
-    NFCORE_SAREK(PIPELINE_INITIALISATION.out.samplesheet)
+    NFCORE_SAREK(PIPELINE_INITIALISATION.out.samplesheet, tools, skip_tools)
 
     //
     // SUBWORKFLOW: Run completion tasks
@@ -376,7 +410,7 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        NFCORE_SAREK.out.multiqc_report
+        NFCORE_SAREK.out.multiqc_report,
     )
 
     publish:

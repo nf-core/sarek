@@ -2,21 +2,24 @@
 // PAIRED VARIANT CALLING
 //
 
-include { BAM_VARIANT_CALLING_CNVKIT                    } from '../bam_variant_calling_cnvkit'
-include { BAM_VARIANT_CALLING_FREEBAYES                 } from '../bam_variant_calling_freebayes'
-include { BAM_VARIANT_CALLING_INDEXCOV                  } from '../bam_variant_calling_indexcov'
-include { BAM_VARIANT_CALLING_MPILEUP as MPILEUP_NORMAL } from '../bam_variant_calling_mpileup'
-include { BAM_VARIANT_CALLING_MPILEUP as MPILEUP_TUMOR  } from '../bam_variant_calling_mpileup'
-include { BAM_VARIANT_CALLING_SOMATIC_ASCAT             } from '../bam_variant_calling_somatic_ascat'
-include { BAM_VARIANT_CALLING_SOMATIC_CONTROLFREEC      } from '../bam_variant_calling_somatic_controlfreec'
-include { BAM_VARIANT_CALLING_SOMATIC_MANTA             } from '../bam_variant_calling_somatic_manta'
-include { BAM_VARIANT_CALLING_SOMATIC_MUSE              } from '../bam_variant_calling_somatic_muse'
-include { BAM_VARIANT_CALLING_SOMATIC_MUTECT2           } from '../bam_variant_calling_somatic_mutect2'
-include { BAM_VARIANT_CALLING_SOMATIC_STRELKA           } from '../bam_variant_calling_somatic_strelka'
-include { BAM_VARIANT_CALLING_SOMATIC_TIDDIT            } from '../bam_variant_calling_somatic_tiddit'
-include { BAM_VARIANT_CALLING_SOMATIC_TNSCOPE           } from '../bam_variant_calling_somatic_tnscope'
-include { MSISENSOR2_MSI                                } from '../../../modules/nf-core/msisensor2/msi'
-include { MSISENSORPRO_MSISOMATIC                       } from '../../../modules/nf-core/msisensorpro/msisomatic'
+include { BAM_VARIANT_CALLING_CNVKIT                          } from '../bam_variant_calling_cnvkit'
+include { BAM_VARIANT_CALLING_FREEBAYES                       } from '../bam_variant_calling_freebayes'
+include { BAM_VARIANT_CALLING_INDEXCOV                        } from '../bam_variant_calling_indexcov'
+include { BAM_VARIANT_CALLING_MPILEUP as MPILEUP_NORMAL       } from '../bam_variant_calling_mpileup'
+include { BAM_VARIANT_CALLING_MPILEUP as MPILEUP_TUMOR        } from '../bam_variant_calling_mpileup'
+include { BAM_VARIANT_CALLING_SOMATIC_ASCAT                   } from '../bam_variant_calling_somatic_ascat'
+include { BAM_VARIANT_CALLING_SOMATIC_CONTROLFREEC            } from '../bam_variant_calling_somatic_controlfreec'
+include { BAM_VARIANT_CALLING_SOMATIC_DEEPSOMATIC             } from '../bam_variant_calling_somatic_deepsomatic'
+include { BAM_VARIANT_CALLING_SOMATIC_MANTA                   } from '../bam_variant_calling_somatic_manta'
+include { BAM_VARIANT_CALLING_SOMATIC_MUSE                    } from '../bam_variant_calling_somatic_muse'
+include { BAM_VARIANT_CALLING_MUTECT2                         } from '../bam_variant_calling_mutect2'
+include { BAM_VARIANT_CALLING_SOMATIC_PARABRICKS_DEEPSOMATIC  } from '../bam_variant_calling_somatic_parabricks_deepsomatic'
+include { BAM_VARIANT_CALLING_PARABRICKS_MUTECTCALLER         } from '../bam_variant_calling_parabricks_mutectcaller'
+include { BAM_VARIANT_CALLING_SOMATIC_STRELKA                 } from '../bam_variant_calling_somatic_strelka'
+include { BAM_VARIANT_CALLING_SOMATIC_TIDDIT                  } from '../bam_variant_calling_somatic_tiddit'
+include { BAM_VARIANT_CALLING_SOMATIC_TNSCOPE                 } from '../bam_variant_calling_somatic_tnscope'
+include { BAM_VARIANT_CALLING_VARNET                          } from '../bam_variant_calling_varnet'
+include { MSISENSORPRO_MSISOMATIC                             } from '../../../modules/nf-core/msisensorpro/msisomatic'
 
 workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     take:
@@ -31,22 +34,27 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     dict                          // channel: [mandatory] dict
     fasta                         // channel: [mandatory] fasta
     fasta_fai                     // channel: [mandatory] fasta_fai
+    force_call_alleles            // channel: [optional]  force_call_alleles
+    force_call_alleles_tbi        // channel: [optional]  force_call_alleles_tbi
     germline_resource             // channel: [optional]  germline_resource
     germline_resource_tbi         // channel: [optional]  germline_resource_tbi
+    contamination_resource        // channel: [optional]  contamination_resource
+    contamination_resource_tbi    // channel: [optional]  contamination_resource_tbi
     intervals                     // channel: [mandatory] [ intervals, num_intervals ] or [ [], 0 ] if no intervals
     intervals_bed_gz_tbi          // channel: [mandatory] intervals/target regions index zipped and indexed
     intervals_bed_combined        // channel: [mandatory] intervals/target regions in one file unzipped
     intervals_bed_gz_tbi_combined // channel: [mandatory] intervals/target regions in one file zipped
     mappability
-    msisensorpro_scan             // channel: [optional]  msisensorpro_scan
-    panel_of_normals              // channel: [optional]  panel_of_normals
-    panel_of_normals_tbi          // channel: [optional]  panel_of_normals_tbi
-    allele_files                  // channel: [optional]  ascat allele files
-    loci_files                    // channel: [optional]  ascat loci files
-    gc_file                       // channel: [optional]  ascat gc content file
-    rt_file                       // channel: [optional]  ascat rt file
-    joint_mutect2                 // boolean: [mandatory] [default: false] run mutect2 in joint mode
-    wes                           // boolean: [mandatory] [default: false] whether targeted data is processed
+    msisensorpro_scan               // channel: [optional]  msisensorpro_scan
+    panel_of_normals                // channel: [optional]  panel_of_normals
+    panel_of_normals_tbi            // channel: [optional]  panel_of_normals_tbi
+    allele_files                    // channel: [optional]  ascat allele files
+    loci_files                      // channel: [optional]  ascat loci files
+    gc_file                         // channel: [optional]  ascat gc content file
+    rt_file                         // channel: [optional]  ascat rt file
+    joint_mutect2                   // boolean: [mandatory] [default: false] run mutect2 in joint mode
+    wes                             // boolean: [mandatory] [default: false] whether targeted data is processed
+    contamination_resource_provided // boolean: [mandatory] whether a contamination resource was provided
 
     main:
     // channels are often remapped to match module/subworkflow
@@ -69,7 +77,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     tbi_tiddit       = channel.empty()
     tbi_tnscope      = channel.empty()
 
-    if (tools && tools.split(',').contains('ascat')) {
+    if ('ascat' in tools) {
         BAM_VARIANT_CALLING_SOMATIC_ASCAT(
             cram,
             allele_files,
@@ -83,7 +91,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     }
 
     // CONTROLFREEC
-    if (tools && tools.split(',').contains('controlfreec')) {
+    if ('controlfreec' in tools) {
         cram_normal = cram.map { meta, normal_cram, normal_crai, _tumor_cram, _tumor_crai -> [meta, normal_cram, normal_crai] }
         cram_tumor = cram.map { meta, _normal_cram, _normal_crai, tumor_cram, tumor_crai -> [meta, tumor_cram, tumor_crai] }
 
@@ -93,6 +101,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
             fasta,
             fasta_fai,
             intervals,
+            tools,
         )
 
         MPILEUP_TUMOR(
@@ -101,6 +110,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
             fasta,
             fasta_fai,
             intervals,
+            tools,
         )
 
         mpileup_normal = MPILEUP_NORMAL.out.mpileup
@@ -121,7 +131,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     }
 
     // CNVKIT
-    if (tools && tools.split(',').contains('cnvkit')) {
+    if ('cnvkit' in tools) {
         BAM_VARIANT_CALLING_CNVKIT(
             bam.map { meta, normal_bam, _normal_bai, tumor_bam, _tumor_bai -> [meta, tumor_bam, normal_bam] },
             fasta,
@@ -132,7 +142,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     }
 
     // FREEBAYES
-    if (tools && tools.split(',').contains('freebayes')) {
+    if ('freebayes' in tools) {
         BAM_VARIANT_CALLING_FREEBAYES(
             cram,
             dict,
@@ -145,8 +155,24 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
         tbi_freebayes = BAM_VARIANT_CALLING_FREEBAYES.out.tbi
     }
 
+    // DEEPSOMATIC
+    cram_deepsomatic = cram.filter { _meta, _normal_cram, _normal_crai, _tumor_cram, _tumor_crai ->
+        'deepsomatic' in tools
+    }
+
+    BAM_VARIANT_CALLING_SOMATIC_DEEPSOMATIC(
+        cram_deepsomatic,
+        dict,
+        fasta,
+        fasta_fai,
+        intervals,
+    )
+
+    vcf_deepsomatic = BAM_VARIANT_CALLING_SOMATIC_DEEPSOMATIC.out.vcf
+    tbi_deepsomatic = BAM_VARIANT_CALLING_SOMATIC_DEEPSOMATIC.out.tbi
+
     // MANTA
-    if (tools && tools.split(',').contains('manta')) {
+    if ('manta' in tools) {
         BAM_VARIANT_CALLING_SOMATIC_MANTA(
             cram,
             fasta,
@@ -160,7 +186,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
 
     // INDEXCOV
     //   WGS only
-    if (params.wes == false && tools.split(',').contains('indexcov')) {
+    if (wes == false && 'indexcov' in tools) {
         BAM_VARIANT_CALLING_INDEXCOV(
             cram,
             fasta,
@@ -171,8 +197,8 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     }
 
     // STRELKA
-    if (tools && tools.split(',').contains('strelka')) {
-        cram_strelka = tools.split(',').contains('manta')
+    if ('strelka' in tools) {
+        cram_strelka = 'manta' in tools
             // Manta's candidate small indels feed Strelka; strip the manta variantcaller tag so the meta matches cram for the join
             ? cram.join(BAM_VARIANT_CALLING_SOMATIC_MANTA.out.candidate_small_indels_vcf.map { meta, vcf -> [meta - meta.subMap('variantcaller'), vcf] }, failOnDuplicate: true, failOnMismatch: true).join(BAM_VARIANT_CALLING_SOMATIC_MANTA.out.candidate_small_indels_vcf_tbi.map { meta, tbi -> [meta - meta.subMap('variantcaller'), tbi] }, failOnDuplicate: true, failOnMismatch: true)
             : cram.map { meta, normal_cram, normal_crai, tumor_cram, tumor_crai -> [meta, normal_cram, normal_crai, tumor_cram, tumor_crai, [], []] }
@@ -190,14 +216,14 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     }
 
     // MSISENSORPRO
-    if (tools && tools.split(',').contains('msisensorpro')) {
+    if ('msisensorpro' in tools) {
         MSISENSORPRO_MSISOMATIC(cram.combine(intervals_bed_combined), fasta, msisensorpro_scan)
 
         out_msisensorpro = out_msisensorpro.mix(MSISENSORPRO_MSISOMATIC.out.output_report)
     }
 
     // MuSE
-    if (tools && tools.split(',').contains('muse')) {
+    if ('muse' in tools) {
         BAM_VARIANT_CALLING_SOMATIC_MUSE(
             bam.map { meta, normal_bam, normal_bai, _tumor_bam, _tumor_bai -> [meta, normal_bam, normal_bai] },
             bam.map { meta, _normal_bam, _normal_bai, tumor_bam, tumor_bai -> [meta, tumor_bam, tumor_bai] },
@@ -211,33 +237,71 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     }
 
     // MUTECT2
-    if (tools && tools.split(',').contains('mutect2')) {
-        // joint_mutect2 mode needs different meta.map than regular mode
-        //   we need to keep all fields and then remove on a per-tool-basis to ensure proper joining at the filtering step
-        BAM_VARIANT_CALLING_SOMATIC_MUTECT2(
-            cram.map { meta, normal_cram, normal_crai, tumor_cram, tumor_crai ->
-                joint_mutect2
-                    ? [meta + [id: meta.patient], [normal_cram, tumor_cram], [normal_crai, tumor_crai]]
-                    : [meta, [normal_cram, tumor_cram], [normal_crai, tumor_crai]]
-            },
+    if ('mutect2' in tools) {
+        BAM_VARIANT_CALLING_MUTECT2(
+            cram,
             fasta,
             fasta_fai,
             dict,
+            force_call_alleles,
+            force_call_alleles_tbi,
             germline_resource,
             germline_resource_tbi,
+            contamination_resource,
+            contamination_resource_tbi,
             panel_of_normals,
             panel_of_normals_tbi,
             intervals,
             joint_mutect2,
+            contamination_resource_provided,
         )
 
-        // vcf_mutect2 and tbi_mutect2 always contain usable output (filtered if available, otherwise unfiltered)
-        vcf_mutect2 = BAM_VARIANT_CALLING_SOMATIC_MUTECT2.out.vcf
-        tbi_mutect2 = BAM_VARIANT_CALLING_SOMATIC_MUTECT2.out.tbi
+        vcf_mutect2 = BAM_VARIANT_CALLING_MUTECT2.out.vcf
+        tbi_mutect2 = BAM_VARIANT_CALLING_MUTECT2.out.tbi
     }
 
+    // PARABRICKS DEEPSOMATIC
+    cram_parabricks_deepsomatic = cram.filter { _meta, _normal_cram, _normal_crai, _tumor_cram, _tumor_crai ->
+        'parabricks_deepsomatic' in tools
+    }
+
+    BAM_VARIANT_CALLING_SOMATIC_PARABRICKS_DEEPSOMATIC(
+        cram_parabricks_deepsomatic,
+        fasta,
+        intervals_bed_combined,
+    )
+
+    vcf_parabricks_deepsomatic = BAM_VARIANT_CALLING_SOMATIC_PARABRICKS_DEEPSOMATIC.out.vcf
+    tbi_parabricks_deepsomatic = BAM_VARIANT_CALLING_SOMATIC_PARABRICKS_DEEPSOMATIC.out.tbi
+
+    // PARABRICKS MUTECTCALLER
+    cram_parabricks_mutectcaller = cram.filter { _meta, _normal_cram, _normal_crai, _tumor_cram, _tumor_crai ->
+        'parabricks_mutectcaller' in tools
+    }
+
+    BAM_VARIANT_CALLING_PARABRICKS_MUTECTCALLER(
+        cram_parabricks_mutectcaller,
+        fasta,
+        fasta_fai,
+        dict,
+        force_call_alleles,
+        force_call_alleles_tbi,
+        germline_resource,
+        germline_resource_tbi,
+        contamination_resource,
+        contamination_resource_tbi,
+        panel_of_normals,
+        panel_of_normals_tbi,
+        intervals_bed_combined,
+        intervals,
+        contamination_resource_provided,
+    )
+
+    vcf_parabricks_mutectcaller = BAM_VARIANT_CALLING_PARABRICKS_MUTECTCALLER.out.vcf
+    tbi_parabricks_mutectcaller = BAM_VARIANT_CALLING_PARABRICKS_MUTECTCALLER.out.tbi
+
     // TNSCOPE
-    if (tools && tools.split(',').contains('sentieon_tnscope')) {
+    if ('sentieon_tnscope' in tools) {
 
         BAM_VARIANT_CALLING_SOMATIC_TNSCOPE(
             cram.map { meta, normal_cram, normal_crai, tumor_cram, tumor_crai ->
@@ -258,7 +322,7 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     }
 
     // TIDDIT
-    if (tools && tools.split(',').contains('tiddit')) {
+    if ('tiddit' in tools) {
         BAM_VARIANT_CALLING_SOMATIC_TIDDIT(
             cram.map { meta, normal_cram, normal_crai, _tumor_cram, _tumor_crai -> [meta, normal_cram, normal_crai] },
             cram.map { meta, _normal_cram, _normal_crai, tumor_cram, tumor_crai -> [meta, tumor_cram, tumor_crai] },
@@ -271,26 +335,52 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
         tbi_tiddit = BAM_VARIANT_CALLING_SOMATIC_TIDDIT.out.tbi
     }
 
+    // VARNET
+    bam_varnet = bam.filter { _meta, _normal_bam, _normal_bai, _tumor_bam, _tumor_bai ->
+        'varnet' in tools
+    }
+
+    BAM_VARIANT_CALLING_VARNET(
+        bam_varnet,
+        fasta,
+        fasta_fai,
+        intervals_bed_combined,
+        [[], []],
+        [[], []],
+        [[], []],
+    )
+
+    vcf_varnet = BAM_VARIANT_CALLING_VARNET.out.vcf
+    tbi_varnet = BAM_VARIANT_CALLING_VARNET.out.tbi
+
     vcf_all = channel.empty()
         .mix(
             vcf_freebayes,
+            vcf_deepsomatic,
             vcf_manta,
             vcf_muse,
             vcf_mutect2,
+            vcf_parabricks_deepsomatic,
+            vcf_parabricks_mutectcaller,
             vcf_strelka,
             vcf_tiddit,
             vcf_tnscope,
+            vcf_varnet,
         )
 
     tbi_all = channel.empty()
         .mix(
             tbi_freebayes,
+            tbi_deepsomatic,
             tbi_manta,
             tbi_muse,
             tbi_mutect2,
+            tbi_parabricks_deepsomatic,
+            tbi_parabricks_mutectcaller,
             tbi_strelka,
             tbi_tiddit,
             tbi_tnscope,
+            tbi_varnet,
         )
 
     emit:
@@ -298,18 +388,26 @@ workflow BAM_VARIANT_CALLING_SOMATIC_ALL {
     out_msisensorpro
     vcf_all
     vcf_freebayes
+    vcf_deepsomatic
     vcf_manta
     vcf_muse
     vcf_mutect2
+    vcf_parabricks_deepsomatic
+    vcf_parabricks_mutectcaller
     vcf_strelka
     vcf_tiddit
     vcf_tnscope
+    vcf_varnet
     tbi_all
     tbi_freebayes
+    tbi_deepsomatic
     tbi_manta
     tbi_muse
     tbi_mutect2
+    tbi_parabricks_deepsomatic
+    tbi_parabricks_mutectcaller
     tbi_strelka
     tbi_tiddit
     tbi_tnscope
+    tbi_varnet
 }

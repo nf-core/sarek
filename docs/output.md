@@ -30,25 +30,31 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
     - [GATK BaseRecalibrator (Spark)](#gatk-baserecalibrator-spark)
     - [GATK ApplyBQSR (Spark)](#gatk-applybqsr-spark)
   - [Parabricks FQ2BAM](#parabricks-fq2bam)
+    - [Parabricks ApplyBQSR](#parabricks-applybqsr)
   - [CSV files](#csv-files)
 - [Variant Calling](#variant-calling)
   - [SNVs and small indels](#snvs-and-small-indels)
     - [bcftools](#bcftools)
+    - [DeepSomatic](#deepsomatic)
     - [DeepVariant](#deepvariant)
     - [FreeBayes](#freebayes)
     - [GATK HaplotypeCaller](#gatk-haplotypecaller)
       - [GATK Germline Single Sample Variant Calling](#gatk-germline-single-sample-variant-calling)
       - [GATK Joint Germline Variant Calling](#gatk-joint-germline-variant-calling)
-    - [Parabricks HaplotypeCaller](#parabricks-haplotypecaller)
     - [GATK Mutect2](#gatk-mutect2)
     - [Lofreq](#lofreq)
     - [MuSE](#muse)
+    - [Parabricks DeepSomatic](#parabricks-deepsomatic)
+    - [Parabricks DeepVariant](#parabricks-deepvariant)
+    - [Parabricks HaplotypeCaller](#parabricks-haplotypecaller)
+    - [Parabricks MutectCaller](#parabricks-mutectcaller)
     - [Sentieon DNAscope](#sentieon-dnascope)
       - [Sentieon DNAscope joint germline variant calling](#sentieon-dnascope-joint-germline-variant-calling)
     - [Sentieon Haplotyper](#sentieon-haplotyper)
       - [Sentieon Haplotyper joint germline variant calling](#sentieon-haplotyper-joint-germline-variant-calling)
     - [Sentieon TNscope](#sentieon-tnscope)
     - [Strelka](#strelka)
+    - [VarNet](#varnet)
   - [Structural Variants](#structural-variants)
     - [indexcov](#indexcov)
     - [Manta](#manta)
@@ -60,7 +66,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - [Microsatellite instability (MSI)](#microsatellite-instability-msi)
     - [MSIsensor2](#msisensor2)
     - [MSIsensorPro](#msisensorpro)
-- [Post variant calling](#post-variant-calling)
+- [Post Variant Calling](#post-variant-calling)
   - [Varlociraptor](#varlociraptor)
   - [Filtering](#filtering)
   - [Normalization](#normalization)
@@ -328,12 +334,9 @@ The resulting recalibrated CRAM files are delivered to the user. Recalibrated CR
 
 ### Parabricks FQ2BAM
 
-> [!NOTE]
-> This is an experimental addition to the pipeline which is not at feature parity with the GATK implementation.
+[Parabricks FQ2BAM](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_fq2bam.html) runs as alternative to GATK preprocessing, enabled by `--aligner parabricks -profile <docker/singularity>,gpu`. The module `parabricks/fq2bam` performs alignment, coordinate sorting, duplicate marking and base quality score calculation in one step.
 
-[Parabricks FQ2BAM](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_fq2bam.html) runs as alternative to GATK preprocessing, enables by `--aligner parabricks --profile <docker/singularity>,gpu`.
-
-The resulting recalibrated BAM (if `--save_output_as_bam`) or CRAM files are delivered to the user (if `--save_reference`).
+The alignment files (BAM or CRAM) produced by the `fq2bam` are not published by default. CRAM output files will not be saved in the output-folder (`outdir`), unless the flag `--save_mapped` is used. BAM output can be selected by setting the flag `--save_output_as_bam`.
 
 <details markdown="1">
 <summary>Output files for all samples</summary>
@@ -342,13 +345,30 @@ The resulting recalibrated BAM (if `--save_output_as_bam`) or CRAM files are del
 
 - `<sample>.{bam,cram}` and `<sample>.{bam.bai,cram.crai}`
   - BAM or CRAM file and index
-  </details>
+
+</details>
+
+#### Parabricks ApplyBQSR
+
+Per default `parabricks/fq2bam` outputs an intermediate recalibration table, then [Parabricks ApplyBQSR](#parabricks-applybqsr) recalibrates the base qualities on the GPU, and the recalibrated BAM / CRAM is used for downstream variant calling. The known variant sites (`--dbsnp`, `--known_indels`) used to build the recalibration table are provided by the iGenomes reference configuration or can be set via command-line arguments.
+
+Unless `baserecalibrator` is listed under `--skip_tools` in the nextflow command, [Parabricks ApplyBQSR](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_applybqsr.html) recalibrates the base qualities of the input reads on the GPU, based on the recalibration table produced by the `parabricks/fq2bam` module.
+
+<details markdown="1">
+<summary>Output files for all samples</summary>
+
+**Output directory: `{outdir}/preprocessing/parabricks/<sample>/`**
+
+- `<sample>.bqsr.{bam,cram}` and `<sample>.bqsr.{bam.bai,cram.crai}`
+  - BAM or CRAM file and index
+
+</details>
 
 ### CSV files
 
 The CSV files are auto-generated and can be used by Sarek for further processing and/or variant calling.
 
-See the [`input`](usage#input-sample-sheet-configurations) section in the usage documentation for further reading and documentation on how to make the most of them.
+See the [`input`](../usage#input-sample-sheet-configurations) section in the usage documentation for further reading and documentation on how to make the most of them.
 
 <details markdown="1">
 <summary>Output files:</summary>
@@ -377,7 +397,7 @@ If some results from a variant caller do not appear here, please check out the `
 
 ### SNVs and small indels
 
-For single nucleotide variants (SNVs) and small indels, multiple tools are available for normal (germline), tumor-only, and tumor-normal (somatic) paired data. For a list of the appropriate tool(s) for the data and sequencing type at hand, please check [here](usage#which-tool).
+For single nucleotide variants (SNVs) and small indels, multiple tools are available for normal (germline), tumor-only, and tumor-normal (somatic) paired data. For a list of the appropriate tool(s) for the data and sequencing type at hand, please check [here](../usage#which-tool).
 
 #### bcftools
 
@@ -391,6 +411,22 @@ For further reading and documentation see the [bcftools manual](https://samtools
 
 - `<sample>.bcftools.vcf.gz` and `<sample>.bcftools.vcf.gz.tbi`
   - VCF with tabix index
+
+</details>
+
+#### DeepSomatic
+
+[DeepSomatic](https://github.com/google/deepsomatic) is a deep learning-based caller for somatic SNVs and small indels in paired tumour-normal samples.
+
+<details markdown="1">
+<summary>Output files for tumour-normal pairs</summary>
+
+**Output directory: `{outdir}/variant_calling/deepsomatic/<tumoursample_vs_normalsample>/`**
+
+- `<tumoursample_vs_normalsample>.deepsomatic.vcf.gz` and `<tumoursample_vs_normalsample>.deepsomatic.vcf.gz.tbi`
+  - VCF with tabix index
+- `<tumoursample_vs_normalsample>.deepsomatic.g.vcf.gz` and `<tumoursample_vs_normalsample>.deepsomatic.g.vcf.gz.tbi`
+  - Tumour somatic gVCF with tabix index
 
 </details>
 
@@ -440,9 +476,7 @@ For further reading and documentation see the [bcftools manual](https://samtools
 ##### GATK Germline Single Sample Variant Calling
 
 [GATK Single Sample Variant Calling](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels-)
-uses HaplotypeCaller in its default single-sample mode to call variants. The VCF that HaplotypeCaller emits errors on the side of sensitivity, therefore they are filtered by first running the [CNNScoreVariants](https://gatk.broadinstitute.org/hc/en-us/articles/5358904862107-CNNScoreVariants) tool. This tool annotates each variant with a score indicating the model's prediction of the quality of each variant. To apply filters based on those scores run the [FilterVariantTranches](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches) tool with SNP and INDEL sensitivity tranches appropriate for your task.
-
-If the haplotype-called VCF files are not filtered, then Sarek should be run with at least one of the options `--dbsnp` or `--known_indels`.
+uses HaplotypeCaller in its default single-sample mode to call variants. The VCF that HaplotypeCaller emits errors on the side of sensitivity, therefore they are filtered by first running the [CNNScoreVariants](https://gatk.broadinstitute.org/hc/en-us/articles/5358904862107-CNNScoreVariants) tool. This tool annotates each variant with a score indicating the model's prediction of the quality of each variant. To apply filters based on those scores run the [FilterVariantTranches](https://gatk.broadinstitute.org/hc/en-us/articles/5358928898971-FilterVariantTranches) tool. FilterVariantTranches runs only when at least one of `--dbsnp`, `--known_snps` and `--known_indels` is set and uses these files as resources; otherwise `<sample>.haplotypecaller.vcf.gz` is the final, unfiltered callset. Sarek sets `--info-key CNN_1D` in `conf/modules/haplotypecaller.config`; the tranches keep their GATK defaults. Add `--skip_tools haplotypecaller_filter` to skip filtering. FilterVariantTranches does not run with `--joint_germline`.
 
 <details markdown="1">
 <summary>Output files for normal samples</summary>
@@ -456,7 +490,7 @@ If the haplotype-called VCF files are not filtered, then Sarek should be run wit
 
 ##### GATK Joint Germline Variant Calling
 
-[GATK Joint germline Variant Calling](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels-) uses Haplotypecaller per sample in `gvcf` mode. Next, the gVCFs are consolidated from multiple samples into a [GenomicsDB](https://gatk.broadinstitute.org/hc/en-us/articles/5358869876891-GenomicsDBImport) datastore. After joint [genotyping](https://gatk.broadinstitute.org/hc/en-us/articles/5358906861083-GenotypeGVCFs), [VQSR](https://gatk.broadinstitute.org/hc/en-us/articles/5358906115227-VariantRecalibrator) is applied for filtering to produce the final multisample callset with the desired balance of precision and sensitivity.
+[GATK Joint germline Variant Calling](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels-) uses Haplotypecaller per sample in `gvcf` mode. Next, the gVCFs are consolidated from multiple samples into a [GenomicsDB](https://gatk.broadinstitute.org/hc/en-us/articles/5358869876891-GenomicsDBImport) datastore. After joint [genotyping](https://gatk.broadinstitute.org/hc/en-us/articles/5358906861083-GenotypeGVCFs), [VQSR](https://gatk.broadinstitute.org/hc/en-us/articles/5358906115227-VariantRecalibrator) is applied for filtering to produce the final multisample callset. VQSR runs when SNP resources (`--dbsnp` or `--known_snps`) and indel resources (`--dbsnp` or `--known_indels`) are set; otherwise `joint_germline.vcf.gz` is the final, unfiltered callset. Each resource needs its label (`--dbsnp_vqsr`, `--known_snps_vqsr`, `--known_indels_vqsr`); the [VariantRecalibrator documentation](https://gatk.broadinstitute.org/hc/en-us/articles/5358906115227-VariantRecalibrator) lists the training and truth sets it requires. The VQSR annotations and truth sensitivity level are set in `conf/modules/joint_germline.config`. FilterVariantTranches does not run with `--joint_germline`.
 
 <details markdown="1">
 <summary>Output files from joint germline variant calling</summary>
@@ -471,30 +505,18 @@ If the haplotype-called VCF files are not filtered, then Sarek should be run wit
 - `joint_germline.vcf.gz` and `joint_germline.vcf.gz.tbi`
   - VCF with tabix index
 - `joint_germline_recalibrated.vcf.gz` and `joint_germline_recalibrated.vcf.gz.tbi`
-  - variant recalibrated VCF with tabix index (if VQSR is applied)
-
-</details>
-
-#### Parabricks HaplotypeCaller
-
-[Parabricks HaplotypeCaller](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_haplotypecaller.html) is a GPU-accelerated implementation of GATK HaplotypeCaller for germline SNP and indel calling. Enable with `--tools parabricks_haplotypecaller --profile <docker/singularity>,gpu`.
-
-<details markdown="1">
-<summary>Output files</summary>
-
-**Output directory: `{outdir}/variant_calling/parabricks_haplotypecaller/<sample>/`**
-
-- `<sample>.parabricks_haplotypecaller.vcf.gz` and `<sample>.parabricks_haplotypecaller.vcf.gz.tbi`
-  - VCF with tabix index
+  - variant recalibrated VCF with tabix index (if VQSR runs)
 
 </details>
 
 #### GATK Mutect2
 
 [GATK Mutect2](https://gatk.broadinstitute.org/hc/en-us/articles/5358911630107-Mutect2) calls somatic SNVs and indels via local assembly of haplotypes.
+Raw calls are always filtered with GATK `FilterMutectCalls`. When `--contamination_resource` or `--germline_resource` is provided, the filter also uses contamination estimates from GATK `GetPileupSummaries` and `CalculateContamination`. Read-orientation artifacts are modeled with GATK `LearnReadOrientationModel`.
 When `--joint_mutect2` is used, Mutect2 subworkflow outputs will be saved in a subfolder named with the patient ID and `{patient}.mutect2.vcf.gz` file will contain variant calls from all of the normal and tumor samples of the patient.
 For further reading and documentation see the [Mutect2 manual](https://gatk.broadinstitute.org/hc/en-us/articles/360035531132).
 It is not required, but recommended to have a [panel of normals (PON)](https://gatk.broadinstitute.org/hc/en-us/articles/360035890631-Panel-of-Normals-PON) using at least 40 normal samples to get filtered somatic calls. When using `--genome GATK.GRCh38`, a panel-of-normals file is available. However, it is _highly_ recommended to create one matching your tumor samples. Creating your own panel-of-normals is currently not natively supported by the pipeline. See [here](https://gatk.broadinstitute.org/hc/en-us/articles/360035531132) for how to create one manually.
+When `--force_call_alleles` is used, Mutect2 force-calls all alleles in the supplied VCF in addition to the variants it discovers, and emits them in the output VCF regardless of their evidence. For further reading see the [Mutect2 tool index](https://gatk.broadinstitute.org/hc/en-us/articles/360037593851-Mutect2).
 
 <details markdown="1">
 <summary>Output files for tumor-only and tumor/normal paired samples</summary>
@@ -508,13 +530,13 @@ Files created:
 - `{sample,tumorsample_vs_normalsample,patient}.mutect2.vcf.gz.stats`
   - a stats file generated during calling of raw variants (needed for filtering)
 - `{sample,tumorsample_vs_normalsample}.mutect2.contamination.table`
-  - table calculating the fraction of reads coming from cross-sample contamination
+  - table calculating the fraction of reads coming from cross-sample contamination (only with `--contamination_resource` or `--germline_resource`)
 - `{sample,tumorsample_vs_normalsample}.mutect2.segmentation.table`
-  - table containing segmentation of the tumor by minor allele fraction
+  - table containing segmentation of the tumor by minor allele fraction (only with `--contamination_resource` or `--germline_resource`)
 - `{sample,tumorsample_vs_normalsample,patient}.mutect2.artifactprior.tar.gz`
   - prior probabilities for read orientation artifacts
 - `{sample,tumorsample,normalsample}.mutect2.pileups.table`
-  - tabulates pileup metrics for inferring contamination
+  - tabulates pileup metrics for inferring contamination, in a directory per sample (only with `--contamination_resource` or `--germline_resource`)
 - `{sample,tumorsample_vs_normalsample,patient}.mutect2.filtered.vcf.gz` and `{sample,tumorsample_vs_normalsample,patient}.mutect2.filtered.vcf.gz.tbi`
   - filtered Mutect2 calls VCF with tabix index based on the probability that a variant is somatic
 - `{sample,tumorsample_vs_normalsample,patient}.mutect2.filtered.vcf.gz.filteringStats.tsv`
@@ -552,6 +574,89 @@ Files created:
 
 </details>
 
+#### Parabricks DeepSomatic
+
+[Parabricks DeepSomatic](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_deepsomatic.html) is a GPU-accelerated implementation of DeepSomatic for somatic SNVs and small indels in paired tumour-normal samples.
+
+<details markdown="1">
+<summary>Output files for tumour-normal pairs</summary>
+
+**Output directory: `{outdir}/variant_calling/parabricks_deepsomatic/<tumoursample_vs_normalsample>/`**
+
+- `<tumoursample_vs_normalsample>.parabricks_deepsomatic.vcf.gz` and `<tumoursample_vs_normalsample>.parabricks_deepsomatic.vcf.gz.tbi`
+  - VCF with tabix index
+
+</details>
+
+#### Parabricks DeepVariant
+
+[Parabricks DeepVariant](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_deepvariant.html) is a GPU-accelerated implementation of DeepVariant germline variant calling, providing equivalent results to DeepVariant at significantly reduced runtime. Enabled by `--tools parabricks_deepvariant -profile <docker/singularity>,gpu`.
+
+<details markdown="1">
+<summary>Output files for normal samples</summary>
+
+**Output directory: `{outdir}/variant_calling/parabricks_deepvariant/<sample>/`**
+
+- `<sample>.parabricks_deepvariant.vcf.gz` and `<sample>.parabricks_deepvariant.vcf.gz.tbi`
+  - VCF with tabix index
+
+</details>
+
+#### Parabricks HaplotypeCaller
+
+[Parabricks HaplotypeCaller](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_haplotypecaller.html) is a GPU-accelerated implementation of GATK HaplotypeCaller for germline SNP and indel calling. Enable with `--tools parabricks_haplotypecaller -profile <docker/singularity>,gpu`.
+
+<details markdown="1">
+<summary>Output files</summary>
+
+**Output directory: `{outdir}/variant_calling/parabricks_haplotypecaller/<sample>/`**
+
+- `<sample>.parabricks_haplotypecaller.vcf.gz` and `<sample>.parabricks_haplotypecaller.vcf.gz.tbi`
+  - VCF with tabix index (without `--joint_germline`), with dbSNP rsIDs added by `pbrun dbsnp` when `--dbsnp` is set
+- `<sample>.parabricks_haplotypecaller.filtered.vcf.gz` and `<sample>.parabricks_haplotypecaller.filtered.vcf.gz.tbi`
+  - VCF filtered with GATK's CNNScoreVariants and FilterVariantTranches, with tabix index (without `--joint_germline`, and unless `parabricks_haplotypecaller_filter` is listed under `--skip_tools`)
+- `<sample>.parabricks_haplotypecaller.g.vcf.gz` and `<sample>.parabricks_haplotypecaller.g.vcf.gz.tbi`
+  - gVCF with tabix index (with `--joint_germline`)
+
+**Output directory (with `--joint_germline`): `{outdir}/variant_calling/parabricks_haplotypecaller/joint_variant_calling/`**
+
+- `joint_germline.vcf.gz` and `joint_germline.vcf.gz.tbi`
+  - VCF with tabix index
+- `joint_germline_recalibrated.vcf.gz` and `joint_germline_recalibrated.vcf.gz.tbi`
+  - variant recalibrated VCF with tabix index (if VQSR is applied)
+
+</details>
+
+#### Parabricks MutectCaller
+
+[Parabricks MutectCaller](https://docs.nvidia.com/clara/parabricks/latest/documentation/tooldocs/man_mutectcaller.html) is a GPU-accelerated implementation of GATK Mutect2 for calling somatic SNVs and indels in tumor-only and tumor-normal samples. The germline resource, if provided, is also passed to the caller as the germline prior. Raw calls are always filtered with GATK `FilterMutectCalls`. When `--contamination_resource` or `--germline_resource` is provided, the filter also uses contamination estimates from GATK `GetPileupSummaries` and `CalculateContamination`. Read-orientation artifacts are modeled with GATK `LearnReadOrientationModel`. A panel of normals (`--pon`) is used via Parabricks PoN annotation (`prepon`/`postpon`). With `--force_call_alleles`, the alleles in the supplied VCF are force-called as for GATK Mutect2.
+
+<details markdown="1">
+<summary>Output files for tumor-only and tumor-normal samples</summary>
+
+**Output directory: `{outdir}/variant_calling/parabricks_mutectcaller/{sample,tumorsample_vs_normalsample}/`**
+
+Files created:
+
+- `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.vcf.gz` and `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.vcf.gz.tbi`
+  - unfiltered (raw) MutectCaller calls VCF with tabix index
+- `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.vcf.gz.stats`
+  - a stats file generated during calling of raw variants (needed for filtering)
+- `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.contamination.table`
+  - table calculating the fraction of reads coming from cross-sample contamination (only with `--contamination_resource` or `--germline_resource`)
+- `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.segmentation.table`
+  - table containing segmentation of the tumor by minor allele fraction (only with `--contamination_resource` or `--germline_resource`)
+- `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.artifactprior.tar.gz`
+  - prior probabilities for read orientation artifacts
+- `{sample,tumorsample,normalsample}.parabricks_mutectcaller.pileups.table`
+  - tabulates pileup metrics for inferring contamination, in a directory per sample (only with `--contamination_resource` or `--germline_resource`)
+- `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.filtered.vcf.gz` and `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.filtered.vcf.gz.tbi`
+  - filtered calls VCF with tabix index based on the probability that a variant is somatic
+- `{sample,tumorsample_vs_normalsample}.parabricks_mutectcaller.filtered.vcf.gz.filteringStats.tsv`
+  - a stats file generated during the filtering of called variants
+
+</details>
+
 #### Sentieon DNAscope
 
 [Sentieon DNAscope](https://support.sentieon.com/appnotes/dnascope_ml/#dnascope-germline-variant-calling-with-a-machine-learning-model) is a variant-caller which aims at outperforming GATK's Haplotypecaller in terms of both speed and accuracy. DNAscope allows you to use a machine learning model to perform variant calling with higher accuracy by improving the candidate detection and filtering.
@@ -582,7 +687,7 @@ Unless `dnascope_filter` is listed under `--skip_tools` in the nextflow command,
 
 ##### Sentieon DNAscope joint germline variant calling
 
-In Sentieon's package DNAscope, joint germline variant calling is done by first running Sentieon's Dnacope in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAscope.
+In Sentieon's package DNAscope, joint germline variant calling is done by first running Sentieon's DNAscope in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAscope. Sarek runs neither DNAModelApply nor VarCal in DNAscope joint calling, so `joint_germline.vcf.gz` is not filtered.
 
 <details markdown="1">
 <summary>Output files from joint germline variant calling</summary>
@@ -590,7 +695,7 @@ In Sentieon's package DNAscope, joint germline variant calling is done by first 
 **Output directory: `{outdir}/variant_calling/sentieon_dnascope/<sample>/`**
 
 - `<sample>.dnascope.g.vcf.gz` and `<sample>.dnascope.g.vcf.gz.tbi`
-  - VCF with tabix index
+  - gVCF with tabix index
 
 **Output directory: `{outdir}/variant_calling/sentieon_dnascope/joint_variant_calling/`**
 
@@ -601,7 +706,7 @@ In Sentieon's package DNAscope, joint germline variant calling is done by first 
 
 #### Sentieon Haplotyper
 
-[Sentieon Haplotyper](https://support.sentieon.com/manual/usages/general/#haplotyper-algorithm) is Sention's speedup version of GATK's Haplotypecaller (see above).
+[Sentieon Haplotyper](https://support.sentieon.com/manual/usages/general/#haplotyper-algorithm) is Sentieon's speedup version of GATK's Haplotypecaller (see above).
 
 <details markdown="1">
 <summary>Unfiltered VCF-files for normal samples</summary>
@@ -615,7 +720,7 @@ In Sentieon's package DNAscope, joint germline variant calling is done by first 
 
 The output from Sentieon's Haplotyper can be controlled through the option `--sentieon_haplotyper_emit_mode` for Sarek, see [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions).
 
-Unless `haplotyper_filter` is listed under `--skip_tools` in the nextflow command, GATK's CNNScoreVariants and FilterVariantTranches (see above) is applied to the unfiltered VCF-files in order to obtain filtered VCF-files.
+Unless `haplotyper_filter` is listed under `--skip_tools` in the nextflow command, GATK's CNNScoreVariants and FilterVariantTranches (see [GATK Germline Single Sample Variant Calling](#gatk-germline-single-sample-variant-calling)) is applied to the unfiltered VCF-files in order to obtain filtered VCF-files.
 
 <details markdown="1">
 <summary>Filtered VCF-files for normal samples</summary>
@@ -629,7 +734,7 @@ Unless `haplotyper_filter` is listed under `--skip_tools` in the nextflow comman
 
 ##### Sentieon Haplotyper joint germline variant calling
 
-In Sentieon's package DNAseq, joint germline variant calling is done by first running Sentieon's Haplotyper in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAseq. After joint genotyping, Sentieon's version of VQSR ([VarCal](https://support.sentieon.com/manual/usages/general/#varcal-algorithm) and [ApplyVarCal](https://support.sentieon.com/manual/usages/general/#applyvarcal-algorithm)) is applied for filtering to produce the final multisample callset with the desired balance of precision and sensitivity.
+In Sentieon's package DNAseq, joint germline variant calling is done by first running Sentieon's Haplotyper in emit-mode `gvcf` for each sample and then running Sentieon's [GVCFtyper](https://support.sentieon.com/manual/usages/general/#gvcftyper-algorithm) on the set of gVCF-files. See [Basic usage of Sentieon functions](#basic-usage-of-sentieon-functions) for information on how joint germline variant calling can be done in Sarek using Sentieon's DNAseq. After joint genotyping, Sentieon's version of VQSR ([VarCal](https://support.sentieon.com/manual/usages/general/#varcal-algorithm) and [ApplyVarCal](https://support.sentieon.com/manual/usages/general/#applyvarcal-algorithm)) is applied for filtering to produce the final multisample callset. VarCal uses the same resources and conditions as GATK VQSR, see [GATK Joint Germline Variant Calling](#gatk-joint-germline-variant-calling). Its settings are in `conf/modules/sentieon_joint_germline.config`.
 
 <details markdown="1">
 <summary>Output files from joint germline variant calling</summary>
@@ -637,14 +742,14 @@ In Sentieon's package DNAseq, joint germline variant calling is done by first ru
 **Output directory: `{outdir}/variant_calling/sentieon_haplotyper/<sample>/`**
 
 - `<sample>.haplotyper.g.vcf.gz` and `<sample>.haplotyper.g.vcf.gz.tbi`
-  - VCF with tabix index
+  - gVCF with tabix index
 
 **Output directory: `{outdir}/variant_calling/sentieon_haplotyper/joint_variant_calling/`**
 
 - `joint_germline.vcf.gz` and `joint_germline.vcf.gz.tbi`
   - VCF with tabix index
-- `joint_germline_recalibrated.vcf.gz` and `joint_germline_recalibrated.vcf.gz.tbi`
-  - variant recalibrated VCF with tabix index (if VarCal is applied)
+- `joint_germline_recalibrated_indel.vcf.gz` and `joint_germline_recalibrated_indel.vcf.gz.tbi`
+  - variant recalibrated VCF with tabix index, SNPs and indels (if VarCal runs)
 
 </details>
 
@@ -687,6 +792,30 @@ For further downstream analysis, take a look [here](https://github.com/Illumina/
   - VCF with tabix index with all somatic indels inferred in the tumor sample.
 - `<tumorsample_vs_normalsample>.strelka.somatic_snvs.vcf.gz` and `<tumorsample_vs_normalsample>.strelka.somatic_snvs.vcf.gz.tbi`
   - VCF with tabix index with all somatic SNVs inferred in the tumor sample.
+
+</details>
+
+#### VarNet
+
+[VarNet](https://github.com/skandlab/VarNet) is a deep learning somatic variant caller for SNVs and indels in tumor-normal pairs and tumor-only samples. It was trained with weak supervision on whole-genome sequencing data. For further reading see the [VarNet paper](https://doi.org/10.1038/s41467-022-31765-8).
+
+<details markdown="1">
+<summary>Output files for tumor-normal samples</summary>
+
+**Output directory: `{outdir}/variant_calling/varnet/<tumorsample_vs_normalsample>/`**
+
+- `<tumorsample_vs_normalsample>.varnet.vcf.gz` and `<tumorsample_vs_normalsample>.varnet.vcf.gz.tbi`
+  - VCF with tabix index containing all scored candidate variants. Variants with a prediction score of at least 0.5 have the `PASS` filter, and all others have `REJECT`.
+
+</details>
+
+<details markdown="1">
+<summary>Output files for tumor-only samples</summary>
+
+**Output directory: `{outdir}/variant_calling/varnet/<tumorsample>/`**
+
+- `<tumorsample>.varnet.vcf.gz` and `<tumorsample>.varnet.vcf.gz.tbi`
+  - VCF with tabix index containing all scored candidate variants. Variants with a prediction score of at least 0.5 have the `PASS` filter, and all others have `REJECT`.
 
 </details>
 
@@ -776,7 +905,7 @@ It is optimized for analysis of germline variation in small sets of individuals 
   - VCF with tabix index containing SV calls
 - `<tumorsample_vs_normalsample>.tiddit.tumor.vcf.gz` and `<tumorsample_vs_normalsample>.tiddit.tumor.vcf.gz.tbi`
   - VCF with tabix index containing SV calls
-- `<tumorsample_vs_normalsample>_sv_merge.tiddit.vcf.gz` and `<tumorsample_vs_normalsample>_sv_merge.tiddit.vcf.gz.tbi`
+- `<tumorsample_vs_normalsample>.tiddit_sv_merge.vcf.gz` and `<tumorsample_vs_normalsample>.tiddit_sv_merge.vcf.gz.tbi`
   - merged tumor/normal VCF with tabix index
 - `<tumorsample_vs_normalsample>.tiddit.ploidies.tab`
   - tab file describing the estimated ploidy and coverage across each contig
@@ -911,7 +1040,7 @@ It also detects subclonal gains and losses and evaluates the most likely average
 **Output directory: `{outdir}/variant_calling/controlfreec/{tumorsample,tumorsample_vs_normalsample}/`**
 
 - `config.txt`
-  - Configuration file used to run Control-FREEC
+  - Configuration file used to run Control-FREEC. It contains the sample `sex` from the samplesheet, unless `--cf_omit_sex` is set (see [usage](../usage#handle-control-freec-error-stdlength_error-cannot-create-stdvector-larger-than-max_size))
 - `<tumorsample>_BAF.png` and `<tumorsample_vs_normalsample>_BAF.png`
   - image of BAF plot
 - `<tumorsample>_ratio.log2.png` and `<tumorsample_vs_normalsample>_ratio.log2.png`
@@ -961,7 +1090,7 @@ An altered distribution of microsatellite length is associated with a missed rep
 - `<tumorsample>`
   - MSI score output, contains information about the number of somatic sites.
 - `<tumorsample>_dis`
-  - The normal and tumor length distribution for each microsatellite position.
+  - The tumor read length distribution for each microsatellite position.
 - `<tumorsample>_somatic`
   - Somatic sites detected.
   </details>
@@ -974,21 +1103,21 @@ It requires a normal sample for each tumour to differentiate the somatic and ger
 <details markdown="1">
 <summary>Output files for tumor/normal paired samples</summary>
 
-**Output directory: `{outdir}/variant_calling/msisensor/<tumorsample_vs_normalsample>/`**
+**Output directory: `{outdir}/variant_calling/msisensorpro/<tumorsample_vs_normalsample>/`**
 
 - `<tumorsample_vs_normalsample>`
-  - MSI score output, contains information about the number of somatic sites.
+  - MSI score output, with the total number of sites, the number of unstable sites and their percentage.
 - `<tumorsample_vs_normalsample>_dis`
-  - The normal and tumor length distribution for each microsatellite position.
-- `<tumorsample_vs_normalsample>_germline`
-  - Germline sites detected.
-- `<tumorsample_vs_normalsample>_somatic`
-  - Somatic sites detected.
+  - The normal and tumor read length distribution for each microsatellite position.
+- `<tumorsample_vs_normalsample>_all`
+  - Per-site test results (difference, P value, FDR) for all evaluated microsatellites.
+- `<tumorsample_vs_normalsample>_unstable`
+  - Unstable (somatic MSI) sites. Contains only the header line if no site is unstable.
   </details>
 
 ## Post Variant Calling
 
-Optional steps to further filter or fine tune variant calling results. There are two branch: `Varlociraptor` or `bcftools` (filtering, normalisation, and concatenation).
+Optional steps to further filter or fine tune variant calling results. There are two branches: `Varlociraptor` or `bcftools` (filtering, normalisation, consensus and concatenation).
 
 ### Varlociraptor
 
@@ -1434,7 +1563,7 @@ Results generated by MultiQC collect pipeline QC from supported tools e.g. FastQ
 
 </details>
 
-[Nextflow](https://www.nextflow.io/docs/latest/tracing.html) provides excellent functionality for generating various reports relevant to the running and execution of the pipeline. This will allow you to troubleshoot errors with the running of the pipeline, and also provide you with other information such as launch commands, run times and resource usage.
+[Nextflow](https://docs.seqera.io/platform-cloud/reports/overview) provides excellent functionality for generating various reports relevant to the running and execution of the pipeline. This will allow you to troubleshoot errors with the running of the pipeline, and also provide you with other information such as launch commands, run times and resource usage.
 
 ## Reference files
 
@@ -1451,6 +1580,8 @@ Contains reference folders generated by the pipeline. These files are only publi
   - Reference files generated by [CNVKit](https://cnvkit.readthedocs.io/en/stable/)
 - `dragmap/`
   - Index corresponding to the [DragMap](https://github.com/Illumina/dragmap) aligner
+- `contamination_resource/`
+  - Tabix index generated by [Tabix](http://www.htslib.org/doc/tabix.html) from the given contamination resource file
 - `dbsnp/`
   - Tabix index generated by [Tabix](http://www.htslib.org/doc/tabix.html) from the given dbsnp file
 - `dict/`
@@ -1460,11 +1591,17 @@ Contains reference folders generated by the pipeline. These files are only publi
 - `germline_resource/`
   - Tabix index generated by [Tabix](http://www.htslib.org/doc/tabix.html) from the given gernline resource file
 - `intervals/`
-  - Bed files in various stages: .bed, .bed.gz, .bed per chromosome, .bed.gz per chromsome
+  - Bed files in various stages: .bed, .bed.gz, .bed per chromosome, .bed.gz per chromosome, and a provided `--intervals` BED sorted in reference order (`.sorted.bed`)
 - `known_indels/`
   - Tabix index generated by [Tabix](http://www.htslib.org/doc/tabix.html) from the given known indels file
-- `msi/`
+- `msisensor2/`
+  - [MSIsensor2](https://github.com/niu-lab/msisensor2) models, extracted when `--msisensor2_models` is a `.tar.gz` archive
+- `msisensorpro/`
   - [MSIsensorPro](https://github.com/xjtu-omics/msisensor-pro) scan of the reference genome to get microsatellites information
+- `force_call_alleles/`
+  - Tabix index generated by [Tabix](http://www.htslib.org/doc/tabix.html) from the given force-call alleles file
 - `pon/`
   - Tabix index generated by [Tabix](http://www.htslib.org/doc/tabix.html) from the given panel-of-normals file
+- `varnet/`
+  - [VarNet](https://github.com/skandlab/VarNet) germline resources for tumor-only calling, downloaded when `--varnet_resources` is not set. Pass this folder with `--varnet_resources` in future runs.
   </details>
