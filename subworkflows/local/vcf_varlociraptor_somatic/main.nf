@@ -75,7 +75,8 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
 
     // Group somatic strelka SNVs and INDELs by pair for concatenation
     ch_somatic_strelka_grouped = ch_somatic_branched.strelka
-        .map { meta, vcf, tbi -> [[meta.id, meta.normal_id, meta.patient], meta, vcf, tbi] }
+        // Somatic Strelka emits one SNV and one indel VCF per pair
+        .map { meta, vcf, tbi -> [groupKey([meta.id, meta.normal_id, meta.patient], 2), meta, vcf, tbi] }
         .groupTuple(by: 0)
         .map { _key, meta, vcf_list, tbi_list ->
             [meta[0], vcf_list, tbi_list]
@@ -101,39 +102,34 @@ workflow VCF_VARLOCIRAPTOR_SOMATIC {
         )
         .map { key, vcf, tbi -> [key[0], vcf, tbi] }
 
-    // Pair every somatic VCF of a normal with its germline VCF while retaining unmatched somatic VCFs
-    def somatic_by_normal = ch_somatic_vcf_conc
-        .map { meta, vcf, tbi ->
-            [[id: meta.normal_id, patient: meta.patient, variantcaller: meta.variantcaller], [meta, vcf, tbi]]
-        }
-        .groupTuple(by: 0)
+    // Only these callers also call germline variants on the normal sample of a pair.
+    // Routing on the caller name lets other somatic VCFs proceed without waiting for germline calling.
+    // Keep in sync with the callers in BAM_VARIANT_CALLING_GERMLINE_ALL and BAM_VARIANT_CALLING_SOMATIC_ALL.
+    def callers_with_germline_vcf = ['freebayes', 'strelka', 'tiddit']
+
+    def somatic_by_germline = ch_somatic_vcf_conc.branch { meta, _vcf, _tbi ->
+        with_germline: meta.variantcaller in callers_with_germline_vcf
+        somatic_only: true
+    }
 
     def germline_by_normal = ch_germline_vcf_tbi.map { meta, vcf, tbi ->
-        [[id: meta.id, patient: meta.patient, variantcaller: meta.variantcaller], [meta, vcf, tbi]]
+        [[meta.id, meta.patient, meta.variantcaller], vcf, tbi]
     }
 
-    def matching_pairs = somatic_by_normal
-        .join(germline_by_normal, failOnDuplicate: true, remainder: true)
-        .filter { _key, somatic_list, _germline -> somatic_list != null }
-        .flatMap { _key, somatic_list, germline ->
-            somatic_list.collect { somatic -> [somatic, germline] }
-        }
-
-    def branched = matching_pairs.branch { _somatic, germline ->
-        matched: germline != null
-        unmatched: true
-    }
+    // combine emits each pair as soon as both VCFs exist and pairs every tumour with a shared normal
+    def matched = somatic_by_germline.with_germline
+        .map { meta, vcf, tbi -> [[meta.normal_id, meta.patient, meta.variantcaller], meta, vcf, tbi] }
+        .combine(germline_by_normal, by: 0)
 
     MERGE_GERMLINE_SOMATIC_VCFS(
-        branched.matched.map { somatic, germline ->
-            [somatic[0], [somatic[1], germline[1]], [somatic[2], germline[2]], []]
+        matched.map { _key, meta, somatic_vcf, somatic_tbi, germline_vcf, germline_tbi ->
+            [meta, [somatic_vcf, germline_vcf], [somatic_tbi, germline_tbi], []]
         },
         ch_fasta.combine(ch_fasta_fai).map { meta_fasta_, fasta, _meta_fai, fai -> [meta_fasta_, fasta, fai] }.collect()
     )
 
-    // Combine merged VCFs with unmatched somatic VCFs
     ch_vcf = MERGE_GERMLINE_SOMATIC_VCFS.out.vcf.mix(
-        branched.unmatched.map { somatic, _germline -> [somatic[0], somatic[1]] }
+        somatic_by_germline.somatic_only.map { meta, vcf, _tbi -> [meta, vcf] }
     )
 
     //

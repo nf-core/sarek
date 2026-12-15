@@ -46,14 +46,16 @@ workflow POST_VARIANTCALLING {
     // VARLOCIRAPTOR
     //
     if ('varlociraptor' in tools) {
-        if ('manta' in tools) {
-            log.warn("Varlociraptor skips somatic Manta SV VCFs because somatic Manta emits separate diploid and somatic SV VCFs per pair.")
-        }
-
         // GERMLINE
         VCF_VARLOCIRAPTOR_GERMLINE(cram_germline, fasta, fai, varlociraptor_scenario_germline, germline_vcfs, varlociraptor_chunk_size, 'normal', varlociraptor_events_germline, varlociraptor_fdr)
 
         // SOMATIC
+        somatic_vcfs
+            .filter { meta, _vcf -> meta.variantcaller == 'manta' }
+            .first()
+            .subscribe { _manta_vcf ->
+                log.warn("Varlociraptor skips somatic Manta SV VCFs because somatic Manta emits separate diploid and somatic SV VCFs per pair.")
+            }
         somatic_vcfs_varlociraptor          = somatic_vcfs.filter { meta, _vcf -> meta.variantcaller != 'manta' }
         germline_vcfs_somatic_varlociraptor = germline_vcfs.filter { meta, _vcf -> meta.variantcaller != 'manta' }
         VCF_VARLOCIRAPTOR_SOMATIC(cram_somatic, fasta, fai, varlociraptor_scenario_somatic, somatic_vcfs_varlociraptor, germline_vcfs_somatic_varlociraptor, varlociraptor_chunk_size, varlociraptor_events_somatic, varlociraptor_fdr)
