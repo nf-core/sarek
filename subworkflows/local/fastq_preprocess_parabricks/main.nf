@@ -112,7 +112,7 @@ workflow FASTQ_PREPROCESS_PARABRICKS {
         BAM_MERGE_INDEX_SAMTOOLS(bam_mapped)
 
         bam_variant_calling = BAM_MERGE_INDEX_SAMTOOLS.out.bam_bai.map { meta, bam, bai ->
-            [meta - meta.subMap('id', 'read_group', 'data_type', 'size', 'sample_lane_id', 'lane') + [data_type: 'bam', id: meta.sample], bam, bai]
+            [meta - meta.subMap('id', 'read_group', 'data_type', 'size', 'sample_lane_id', 'lane', 'num_lanes', 'n_fastq') + [data_type: 'bam', id: meta.sample], bam, bai]
         }
 
         CHANNEL_ALIGN_CREATE_CSV(bam_variant_calling, val_outdir, val_save_output_as_bam, true)
@@ -142,7 +142,7 @@ workflow FASTQ_PREPROCESS_PARABRICKS {
         CRAM_MERGE_INDEX_SAMTOOLS(cram_mapped, ch_fasta, ch_fasta_fai)
 
         cram_variant_calling = CRAM_MERGE_INDEX_SAMTOOLS.out.cram_crai.map { meta, cram, crai ->
-            [meta - meta.subMap('id', 'read_group', 'data_type', 'size', 'sample_lane_id', 'lane') + [data_type: 'cram', id: meta.sample], cram, crai]
+            [meta - meta.subMap('id', 'read_group', 'data_type', 'size', 'sample_lane_id', 'lane', 'num_lanes', 'n_fastq') + [data_type: 'cram', id: meta.sample], cram, crai]
         }
 
         if (val_save_mapped) {

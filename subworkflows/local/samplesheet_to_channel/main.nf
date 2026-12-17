@@ -181,7 +181,11 @@ workflow SAMPLESHEET_TO_CHANNEL {
                 def CN = seq_center ? "CN:${seq_center}\\t" : ''
                 def read_group = "\"@RG\\tID:${meta.sample}_${meta.lane}\\t${CN}PU:${meta.lane}\\tSM:${meta.patient}_${meta.sample}\\tLB:${meta.sample}\\tDS:${fasta}\\tPL:${seq_platform}\""
 
-                meta = meta - meta.subMap('lane') + [num_lanes: num_lanes.toInteger(), read_group: read_group.toString(), data_type: 'bam', size: 1]
+                meta = meta - meta.subMap('lane') + [read_group: read_group.toString(), data_type: 'bam', size: 1]
+                // Lanes are only grouped during mapping; afterwards num_lanes would split per-patient groupings
+                if (step == 'mapping') {
+                    meta = meta + [num_lanes: num_lanes.toInteger()]
+                }
 
                 if (step != 'annotate') {
                     return [meta - meta.subMap('lane'), bam, bai]
