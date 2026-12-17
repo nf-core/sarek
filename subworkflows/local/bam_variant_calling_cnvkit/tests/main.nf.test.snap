@@ -1,0 +1,51 @@
+{
+    "BAM_VARIANT_CALLING_CNVKIT - multiple samples - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "sample1"
+                    },
+                    "sample1.cns"
+                ],
+                [
+                    {
+                        "id": "sample2"
+                    },
+                    "sample2.cns"
+                ],
+                [
+                    {
+                        "id": "sample3"
+                    },
+                    "sample3.cns"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "sample1"
+                    },
+                    "sample1.cnvcall.vcf"
+                ],
+                [
+                    {
+                        "id": "sample2"
+                    },
+                    "sample2.cnvcall.vcf"
+                ],
+                [
+                    {
+                        "id": "sample3"
+                    },
+                    "sample3.cnvcall.vcf"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-17T10:09:47.740687",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

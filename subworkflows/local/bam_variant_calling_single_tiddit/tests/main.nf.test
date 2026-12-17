@@ -1,0 +1,47 @@
+nextflow_workflow {
+
+    name "Test Subworkflow BAM_VARIANT_CALLING_SINGLE_TIDDIT"
+    script "../main.nf"
+    workflow "BAM_VARIANT_CALLING_SINGLE_TIDDIT"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "bam_variant_calling_single_tiddit"
+    tag "cpu"
+
+    test("BAM_VARIANT_CALLING_SINGLE_TIDDIT - multiple samples - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                tools = 'tiddit'
+            }
+            workflow {
+                """
+                cram = file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/cram/test.paired_end.recalibrated.sorted.cram', checkIfExists: true)
+                crai = file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/cram/test.paired_end.recalibrated.sorted.cram.crai', checkIfExists: true)
+
+                input[0] = channel.of(
+                    [[id: 'sample1'], cram, crai],
+                    [[id: 'sample2'], cram, crai],
+                    [[id: 'sample3'], cram, crai]
+                )
+                input[1] = channel.value([[id: 'fasta'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true)])
+                input[2] = channel.value([[id: 'fai'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true)])
+                input[3] = channel.value([[id: 'bwa'], []])
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(
+                    workflow.out.vcf.collect { meta, vcf -> [meta, path(vcf).fileName.toString()] }.sort { it[0].id },
+                    workflow.out.tbi.collect { meta, tbi -> [meta, path(tbi).fileName.toString()] }.sort { it[0].id }
+                ).match() }
+            )
+        }
+    }
+}
