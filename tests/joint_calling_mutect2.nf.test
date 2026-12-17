@@ -86,7 +86,8 @@ nextflow_pipeline {
                 input: "${projectDir}/tests/csv/3.0/fastq_tumor_only_joint_lanes.csv",
                 joint_mutect2: true,
                 tools: 'mutect2'
-            ]
+            ],
+            vcf_samples: ['variant_calling/mutect2/test/test.mutect2.filtered.vcf.gz': ['test_tumor_a', 'test_tumor_b']]
         ]
     ]
 

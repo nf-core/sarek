@@ -133,11 +133,12 @@ workflow VCF_VARIANT_FILTERING_MUTECT2 {
     pileup_table_tumor                                                  // channel: [ meta, table ]
 }
 
-// Patient-level meta of joint calling: the per-sample keys are dropped and the id is the patient.
+// Patient-level meta of joint calling, with the patient as id.
 // Used for the joint Mutect2 calls and for their contamination tables, which are joined on it.
-// data_type (bam or cram) is per sample in tumor-only meta: samples of one patient may differ.
+// Only patient-level keys are kept: any per-sample key would split the samples of a patient into separate calls.
+// variantcaller is set on both sides of that join; status is only in tumor-only meta.
 def patientMeta(meta) {
-    return meta - meta.subMap('normal_id', 'tumor_id', 'sample', 'contamination', 'data_type') + [id: meta.patient]
+    return meta.subMap('patient', 'sex', 'status', 'variantcaller') + [id: meta.patient]
 }
 
 // One row per call or sample with the outputs of all its intervals (a single one without intervals, num_intervals 0 or 1).
