@@ -183,7 +183,7 @@ workflow FASTQ_PREPROCESS_GATK {
 
         // reads will be sorted
         sort_bam = true
-        FASTQ_ALIGN(reads_for_alignment, index_alignment, sort_bam, fasta, fasta_fai)
+        FASTQ_ALIGN(reads_for_alignment, index_alignment, sort_bam, fasta, fasta_fai, aligner)
 
         aligned_bam = channel.empty()
         aligned_bai = channel.empty()
