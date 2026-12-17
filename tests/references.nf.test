@@ -5,14 +5,15 @@ nextflow_pipeline {
     name "Test pipeline"
     script "../main.nf"
 
-    def references_datasheets_path = 'https://raw.githubusercontent.com/nf-core/references-datasheets/latest/genomes/Homo_sapiens/GATK'
+    // Pin the datasheets so snapshots do not change with references-datasheets updates
+    def references_datasheets_path = 'https://raw.githubusercontent.com/nf-core/references-datasheets/1f41625b1baa1e202e5b5fc23963e07240eb359d/genomes/Homo_sapiens'
 
     def test_scenario = [
         [
             name: "-profile test --references genomes/Homo_sapiens/GATK/GRCh38_chr22.yml --genome null",
             params: [
                 genome: null,
-                references: references_datasheets_path + '/GRCh38_chr22.yml',
+                references: "${references_datasheets_path}/GATK/GRCh38_chr22.yml",
                 references_base_path: 's3://nf-core-references',
                 snpeff_db: 'WBcel235.99',
                 vep_cache_version: '114',
@@ -26,7 +27,7 @@ nextflow_pipeline {
                 genome: 'GATK/GRCh38_chr22',
                 igenomes_ignore: true,
                 references_base_path: 's3://nf-core-references',
-                references_datasheets_path: 'https://raw.githubusercontent.com/nf-core/references-datasheets/latest/genomes/Homo_sapiens',
+                references_datasheets_path: references_datasheets_path,
                 snpeff_db: 'WBcel235.99',
                 vep_cache_version: '114',
                 vep_genome: 'WBcel235',
@@ -48,7 +49,7 @@ nextflow_pipeline {
         [
             name: "-profile test --references genomes/Homo_sapiens/GATK/GRCh38_chr22.yml",
             params: [
-                references: references_datasheets_path + '/GRCh38_chr22.yml',
+                references: "${references_datasheets_path}/GATK/GRCh38_chr22.yml",
             ],
             failure: true,
             snapshot: 'stdout,stderr',
