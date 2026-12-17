@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 | Dependency      | Old version | New version |
 | --------------- | ----------- | ----------- |
-| `nf-core-utils` | 0.4.0       | 0.7.0       |
+| `nf-core-utils` | 0.4.0       | 0.8.0       |
 | `nf-schema`     | 2.7.2       | 3.1.0       |
 
 ### Parameters
