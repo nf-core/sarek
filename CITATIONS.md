@@ -28,6 +28,10 @@
 
   > Li H: A statistical framework for SNP calling, mutation discovery, association mapping and population genetical parameter estimation from sequencing data. Bioinformatics. 2011 Nov 1;27(21):2987-93. doi: 10.1093/bioinformatics/btr509. PubMed PMID: 21903627; PubMed Central PMCID: PMC3198575.
 
+- [BEDTools](https://pubmed.ncbi.nlm.nih.gov/20110278/)
+
+  > Quinlan AR, Hall IM: BEDTools: a flexible suite of utilities for comparing genomic features. Bioinformatics. 2010 Mar 15;26(6):841-2. doi: 10.1093/bioinformatics/btq033. PubMed PMID: 20110278; PubMed Central PMCID: PMC2832824.
+
 - [BGZip](https://github.com/madler/pigz)
 
 - [BWA-MEM](https://arxiv.org/abs/1303.3997v2)
@@ -53,6 +57,10 @@
 - [dbNSFP](https://pubmed.ncbi.nlm.nih.gov/33261662/)
 
   > Liu X, et al.: dbNSFP v4: a comprehensive database of transcript-specific functional predictions and annotations for human nonsynonymous and splice-site SNVs. Genome Med. 2020 Dec 2;12(1):103. doi: 10.1186/s13073-020-00803-9. PubMed PMID: 33261662; PubMed Central PMCID: PMC7709417.
+
+- [DeepSomatic](https://www.nature.com/articles/s41587-025-02839-x)
+
+  > Park J, Cook DE, Chang P-C, et al. Accurate somatic small variant discovery for multiple sequencing technologies with DeepSomatic. Nat Biotechnol 44, 1569-1578 (2026). doi: 10.1038/s41587-025-02839-x.
 
 - [DeepVariant](https://www.nature.com/articles/nbt.4235)
 
@@ -169,6 +177,10 @@
 - [Varlociraptor](https://pubmed.ncbi.nlm.nih.gov/32345333/)
 
   > Köster, J., Dijkstra, L.J., Marschall, T. et al. Varlociraptor: enhancing sensitivity and controlling false discovery rate in somatic indel discovery. Genome Biol 21, 98 (2020). https://doi.org/10.1186/s13059-020-01993-6
+
+- [VarNet](https://doi.org/10.1038/s41467-022-31765-8)
+
+  > Krishnamachari K, Lu D, Swift-Scott A, Yeraliyev A, Lee K, Huang W, Leng SN, Skanderup AJ. Accurate somatic variant detection using weakly supervised deep learning. Nat Commun 13, 4248 (2022). https://doi.org/10.1038/s41467-022-31765-8
 
 - [VCFTools](https://pubmed.ncbi.nlm.nih.gov/21653522/)
 

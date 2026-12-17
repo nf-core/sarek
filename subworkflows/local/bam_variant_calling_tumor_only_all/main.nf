@@ -3,16 +3,19 @@
 // Should be only run on patients without normal sample
 //
 
-include { BAM_VARIANT_CALLING_CNVKIT                  } from '../bam_variant_calling_cnvkit'
-include { BAM_VARIANT_CALLING_FREEBAYES               } from '../bam_variant_calling_freebayes'
-include { BAM_VARIANT_CALLING_MPILEUP                 } from '../bam_variant_calling_mpileup'
-include { BAM_VARIANT_CALLING_SINGLE_TIDDIT           } from '../bam_variant_calling_single_tiddit'
-include { BAM_VARIANT_CALLING_TUMOR_ONLY_CONTROLFREEC } from '../bam_variant_calling_tumor_only_controlfreec'
-include { BAM_VARIANT_CALLING_TUMOR_ONLY_MANTA        } from '../bam_variant_calling_tumor_only_manta'
-include { BAM_VARIANT_CALLING_TUMOR_ONLY_MUTECT2      } from '../bam_variant_calling_tumor_only_mutect2'
-include { BAM_VARIANT_CALLING_TUMOR_ONLY_LOFREQ       } from '../bam_variant_calling_tumor_only_lofreq'
-include { BAM_VARIANT_CALLING_TUMOR_ONLY_TNSCOPE      } from '../bam_variant_calling_tumor_only_tnscope'
-include { MSISENSOR2_MSI                              } from '../../../modules/nf-core/msisensor2/msi'
+include { BAM_VARIANT_CALLING_CNVKIT                             } from '../bam_variant_calling_cnvkit'
+include { BAM_VARIANT_CALLING_FREEBAYES                          } from '../bam_variant_calling_freebayes'
+include { BAM_VARIANT_CALLING_MPILEUP                            } from '../bam_variant_calling_mpileup'
+include { BAM_VARIANT_CALLING_SINGLE_TIDDIT                      } from '../bam_variant_calling_single_tiddit'
+include { BAM_VARIANT_CALLING_VARNET                             } from '../bam_variant_calling_varnet'
+include { BAM_VARIANT_CALLING_TUMOR_ONLY_CONTROLFREEC            } from '../bam_variant_calling_tumor_only_controlfreec'
+include { BAM_VARIANT_CALLING_TUMOR_ONLY_MANTA                   } from '../bam_variant_calling_tumor_only_manta'
+include { BAM_VARIANT_CALLING_MUTECT2                            } from '../bam_variant_calling_mutect2'
+include { BAM_VARIANT_CALLING_TUMOR_ONLY_LOFREQ                  } from '../bam_variant_calling_tumor_only_lofreq'
+include { BAM_VARIANT_CALLING_PARABRICKS_MUTECTCALLER            } from '../bam_variant_calling_parabricks_mutectcaller'
+include { BAM_VARIANT_CALLING_TUMOR_ONLY_TNSCOPE                 } from '../bam_variant_calling_tumor_only_tnscope'
+include { MSISENSOR2_MSI                                         } from '../../../modules/nf-core/msisensor2/msi'
+include { VARNET_GETREF                                          } from '../../../modules/nf-core/varnet/getref'
 
 workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     take:
@@ -28,8 +31,12 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     dict                          // channel: [mandatory] dict
     fasta                         // channel: [mandatory] fasta
     fasta_fai                     // channel: [mandatory] fasta_fai
+    force_call_alleles            // channel: [optional]  force_call_alleles
+    force_call_alleles_tbi        // channel: [optional]  force_call_alleles_tbi
     germline_resource             // channel: [optional]  germline_resource
     germline_resource_tbi         // channel: [optional]  germline_resource_tbi
+    contamination_resource        // channel: [optional]  contamination_resource
+    contamination_resource_tbi    // channel: [optional]  contamination_resource_tbi
     intervals                     // channel: [mandatory] [ intervals, num_intervals ] or [ [], 0 ] if no intervals
     intervals_bed_combined        // channel: [mandatory] intervals/target regions in one file unzipped
     intervals_bed_gz_tbi_combined // channel: [mandatory] intervals/target regions in one file zipped
@@ -37,8 +44,10 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     msisensor2_models
     panel_of_normals              // channel: [optional]  panel_of_normals
     panel_of_normals_tbi          // channel: [optional]  panel_of_normals_tbi
+    varnet_resources              // channel: [optional]  folder with the VarNet germline resources, downloaded if not set
     joint_mutect2                 // boolean: [mandatory] [default: false] run mutect2 in joint mode
     wes                           // boolean: [mandatory] [default: false] whether targeted data is processed
+    contamination_resource_provided // boolean: [mandatory] whether a contamination resource was provided
 
     main:
     // Channels are often remapped to match module/subworkflow
@@ -63,20 +72,21 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     tbi_tnscope    = channel.empty()
 
     // MPILEUP
-    if (tools && tools.split(',').contains('mpileup') || tools.split(',').contains('controlfreec')) {
+    if ('mpileup' in tools || 'controlfreec' in tools) {
         BAM_VARIANT_CALLING_MPILEUP(
             cram,
             dict,
             fasta,
             fasta_fai,
             intervals,
+            tools,
         )
         vcf_mpileup = BAM_VARIANT_CALLING_MPILEUP.out.vcf
         tbi_mpileup = BAM_VARIANT_CALLING_MPILEUP.out.tbi
     }
 
     // CONTROLFREEC (depends on MPILEUP)
-    if (tools && tools.split(',').contains('controlfreec')) {
+    if ('controlfreec' in tools) {
         BAM_VARIANT_CALLING_TUMOR_ONLY_CONTROLFREEC(
             BAM_VARIANT_CALLING_MPILEUP.out.mpileup.map { meta, pileup_tumor -> [meta, [], pileup_tumor, [], [], [], []] },
             fasta.map { _meta, fasta_ -> [fasta_] },
@@ -91,7 +101,7 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     }
 
     // CNVKIT
-    if (tools && tools.split(',').contains('cnvkit')) {
+    if ('cnvkit' in tools) {
         BAM_VARIANT_CALLING_CNVKIT(
             bam.map { meta_, bam_, _bai -> [meta_, bam_, []] },
             fasta,
@@ -102,7 +112,7 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     }
 
     // FREEBAYES
-    if (tools && tools.split(',').contains('freebayes')) {
+    if ('freebayes' in tools) {
         BAM_VARIANT_CALLING_FREEBAYES(
             cram.map { meta_, cram_, crai_ -> [meta_, cram_, crai_, [], []] },
             dict,
@@ -116,7 +126,7 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     }
 
     // MSISENSOR
-    if (tools && tools.split(',').contains('msisensor2')) {
+    if ('msisensor2' in tools) {
 
         MSISENSOR2_MSI(bam, msisensor2_models)
 
@@ -124,32 +134,61 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
         out_msisensor2 = out_msisensor2.mix(MSISENSOR2_MSI.out.somatic)
     }
 
+    // Mutect2 and Parabricks MutectCaller take [ meta, normal_cram, normal_crai, tumor_cram, tumor_crai ], with no normal here
+    cram_tumor_only = cram.map { meta, tumor_cram, tumor_crai -> [meta, [], [], tumor_cram, tumor_crai] }
+
     // MUTECT2
-    if (tools && tools.split(',').contains('mutect2')) {
-        BAM_VARIANT_CALLING_TUMOR_ONLY_MUTECT2(
-            cram.map { meta_, cram_, crai_ ->
-                joint_mutect2
-                    ? [meta_ - meta_.subMap('data_type') + [id: meta_.patient], cram_, crai_]
-                    : [meta_ - meta_.subMap('data_type'), cram_, crai_]
-            },
+    if ('mutect2' in tools) {
+        BAM_VARIANT_CALLING_MUTECT2(
+            cram_tumor_only,
             fasta,
             fasta_fai,
             dict,
+            force_call_alleles,
+            force_call_alleles_tbi,
             germline_resource,
             germline_resource_tbi,
+            contamination_resource,
+            contamination_resource_tbi,
             panel_of_normals,
             panel_of_normals_tbi,
             intervals,
             joint_mutect2,
+            contamination_resource_provided,
         )
 
-        // vcf_mutect2 and tbi_mutect2 always contain usable output (filtered if available, otherwise unfiltered)
-        vcf_mutect2 = BAM_VARIANT_CALLING_TUMOR_ONLY_MUTECT2.out.vcf
-        tbi_mutect2 = BAM_VARIANT_CALLING_TUMOR_ONLY_MUTECT2.out.tbi
+        vcf_mutect2 = BAM_VARIANT_CALLING_MUTECT2.out.vcf
+        tbi_mutect2 = BAM_VARIANT_CALLING_MUTECT2.out.tbi
     }
 
+    // PARABRICKS MUTECTCALLER
+    cram_parabricks_mutectcaller = cram_tumor_only.filter { _meta, _normal_cram, _normal_crai, _tumor_cram, _tumor_crai ->
+        'parabricks_mutectcaller' in tools
+    }
+
+    BAM_VARIANT_CALLING_PARABRICKS_MUTECTCALLER(
+        cram_parabricks_mutectcaller,
+        fasta,
+        fasta_fai,
+        dict,
+        force_call_alleles,
+        force_call_alleles_tbi,
+        germline_resource,
+        germline_resource_tbi,
+        contamination_resource,
+        contamination_resource_tbi,
+        panel_of_normals,
+        panel_of_normals_tbi,
+        intervals_bed_combined,
+        intervals,
+        contamination_resource_provided,
+    )
+
+    vcf_parabricks_mutectcaller = BAM_VARIANT_CALLING_PARABRICKS_MUTECTCALLER.out.vcf
+    tbi_parabricks_mutectcaller = BAM_VARIANT_CALLING_PARABRICKS_MUTECTCALLER.out.tbi
+
     //LOFREQ
-    if (tools && tools.split(',').contains('lofreq')) {
+    if ('lofreq' in tools) {
         BAM_VARIANT_CALLING_TUMOR_ONLY_LOFREQ(
             cram,
             fasta,
@@ -162,7 +201,7 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     }
 
     // MANTA
-    if (tools && tools.split(',').contains('manta')) {
+    if ('manta' in tools) {
         BAM_VARIANT_CALLING_TUMOR_ONLY_MANTA(
             cram,
             fasta,
@@ -175,7 +214,7 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     }
 
     // TIDDIT
-    if (tools && tools.split(',').contains('tiddit')) {
+    if ('tiddit' in tools) {
         BAM_VARIANT_CALLING_SINGLE_TIDDIT(
             cram,
             fasta,
@@ -188,7 +227,7 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     }
 
     // TNSCOPE
-    if (tools && tools.split(',').contains('sentieon_tnscope')) {
+    if ('sentieon_tnscope' in tools) {
         BAM_VARIANT_CALLING_TUMOR_ONLY_TNSCOPE(
             cram,
             fasta,
@@ -205,6 +244,48 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
         tbi_tnscope = BAM_VARIANT_CALLING_TUMOR_ONLY_TNSCOPE.out.tbi
     }
 
+    // VARNET
+    bam_varnet = bam
+        .filter { _meta, _bam, _bai -> 'varnet' in tools }
+        .map { meta_, bam_, bai -> [meta_, [], [], bam_, bai] }
+
+    // download the germline resources once if --varnet_resources is not set and VarNet runs on tumor-only samples
+    VARNET_GETREF(
+        varnet_resources
+            .filter { dir -> !dir }
+            .combine(bam_varnet.first())
+            .map { _resources_and_bam -> [id: 'varnet_resources'] }
+    )
+
+    varnet_dbsnp = varnet_resources
+        .filter { dir -> dir }
+        .map { dir -> [[id: 'varnet_resources'], file("${dir}/GrCh38-dbSNP-build-156-common-variants-0-indexed-CHROMPOS.npz", checkIfExists: true)] }
+        .mix(VARNET_GETREF.out.dbsnp)
+        .first()
+    varnet_gnomad = varnet_resources
+        .filter { dir -> dir }
+        .map { dir -> [[id: 'varnet_resources'], file("${dir}/combined_gnomAD_v4.1_genomes_exomes_dict.hg38.chunks.npz", checkIfExists: true)] }
+        .mix(VARNET_GETREF.out.gnomad)
+        .first()
+    varnet_pon = varnet_resources
+        .filter { dir -> dir }
+        .map { dir -> [[id: 'varnet_resources'], file("${dir}/1000g_pon.hg38.vcf.gz", checkIfExists: true)] }
+        .mix(VARNET_GETREF.out.pon)
+        .first()
+
+    BAM_VARIANT_CALLING_VARNET(
+        bam_varnet,
+        fasta,
+        fasta_fai,
+        intervals_bed_combined,
+        varnet_dbsnp,
+        varnet_gnomad,
+        varnet_pon,
+    )
+
+    vcf_varnet = BAM_VARIANT_CALLING_VARNET.out.vcf
+    tbi_varnet = BAM_VARIANT_CALLING_VARNET.out.tbi
+
     vcf_all = channel.empty()
         .mix(
             vcf_freebayes,
@@ -212,8 +293,10 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
             vcf_manta,
             vcf_mutect2,
             vcf_mpileup,
+            vcf_parabricks_mutectcaller,
             vcf_tiddit,
             vcf_tnscope,
+            vcf_varnet,
         )
 
     tbi_all = channel.empty()
@@ -223,8 +306,10 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
             tbi_manta,
             tbi_mutect2,
             tbi_mpileup,
+            tbi_parabricks_mutectcaller,
             tbi_tiddit,
             tbi_tnscope,
+            tbi_varnet,
         )
 
     emit:
@@ -236,13 +321,17 @@ workflow BAM_VARIANT_CALLING_TUMOR_ONLY_ALL {
     vcf_manta
     vcf_mpileup
     vcf_mutect2
+    vcf_parabricks_mutectcaller
     vcf_tiddit
     vcf_tnscope
+    vcf_varnet
     tbi_freebayes
     tbi_lofreq
     tbi_manta
     tbi_mpileup
     tbi_mutect2
+    tbi_parabricks_mutectcaller
     tbi_tiddit
     tbi_tnscope
+    tbi_varnet
 }
