@@ -1,0 +1,48 @@
+nextflow_workflow {
+
+    name "Test Subworkflow BAM_VARIANT_CALLING_CNVKIT"
+    script "../main.nf"
+    workflow "BAM_VARIANT_CALLING_CNVKIT"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "bam_variant_calling_cnvkit"
+    tag "cpu"
+
+    test("BAM_VARIANT_CALLING_CNVKIT - multiple samples - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                tools = 'cnvkit'
+            }
+            workflow {
+                """
+                tumor  = file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/cram/test2.paired_end.recalibrated.sorted.cram', checkIfExists: true)
+                normal = file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/cram/test.paired_end.recalibrated.sorted.cram', checkIfExists: true)
+
+                input[0] = channel.of(
+                    [[id: 'sample1'], tumor, normal],
+                    [[id: 'sample2'], tumor, normal],
+                    [[id: 'sample3'], tumor, normal]
+                )
+                input[1] = channel.value([[id: 'fasta'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true)])
+                input[2] = channel.value([[id: 'fai'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true)])
+                input[3] = channel.value([[id: 'targets'], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true)])
+                input[4] = channel.value([[:], []])
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(
+                    workflow.out.cnv_calls_raw.collect { meta, cns -> [meta, path(cns).fileName.toString()] }.sort { it[0].id },
+                    workflow.out.cnv_calls_export.collect { meta, export -> [meta, path(export).fileName.toString()] }.sort { it[0].id }
+                ).match() }
+            )
+        }
+    }
+}
