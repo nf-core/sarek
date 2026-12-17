@@ -216,6 +216,7 @@ workflow FASTQ_PREPROCESS_GATK {
                 [groupKey(meta, meta.n_fastq), bam]
             }
             .groupTuple()
+            .map { meta, bam -> [meta.target - meta.target.subMap('num_lanes', 'n_fastq'), bam] }
 
         bai_mapped = aligned_bai
             .combine(reads_grouping_key) // Creates a tuple of [ meta, bai, reads_grouping_key ]
@@ -233,6 +234,7 @@ workflow FASTQ_PREPROCESS_GATK {
                 [groupKey(meta, meta.n_fastq), bai]
             }
             .groupTuple()
+            .map { meta, bai -> [meta.target - meta.target.subMap('num_lanes', 'n_fastq'), bai] }
 
         // gatk4 markduplicates can handle multiple bams as input, so no need to merge/index here
         // Except if and only if save_mapped or (skipping markduplicates and sentieon-dedup)

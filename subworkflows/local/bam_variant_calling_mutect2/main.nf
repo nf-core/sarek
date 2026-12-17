@@ -69,7 +69,7 @@ workflow BAM_VARIANT_CALLING_MUTECT2 {
     MERGEMUTECTSTATS(mutect2_out.intervals.map { meta, _vcf, stats, _f1r2 -> [meta, stats] })
 
     // Mutect2 calls filtered by filtermutectcalls in the shared filtering subworkflow, which sets meta.variantcaller
-    // meta joint calling:  [id:patient, patient, sex]
+    // meta joint calling:  [id:patient, patient, sex], plus status for tumor-only patients
     // meta paired calling: [id:tumor_id_vs_normal_id, normal_id, patient, sex, tumor_id]
     // meta tumor-only:    [id:sample, data_type, patient, sample, sex, status]
     calls = MERGE_MUTECT2.out.vcf

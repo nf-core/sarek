@@ -202,6 +202,10 @@ class UTILS {
                             def missing_vcfs = variantcalled_csv.readLines().drop(1).findAll { it }.collect { it.tokenize(',').last() }.findAll { !new File(it).exists() }
                             assert missing_vcfs.isEmpty() : "VCFs listed in csv/variantcalled.csv do not exist: ${missing_vcfs}"
                         }
+                    } },
+                    // Asserted outside the snapshot, so a snapshot update cannot accept a wrong sample set
+                    { scenario.vcf_samples?.each { vcf, samples ->
+                        assert path("${params.outdir}/${vcf}").vcf.header.genotypeSamples.toSet() == samples.toSet()
                     } }
                 )
             }
