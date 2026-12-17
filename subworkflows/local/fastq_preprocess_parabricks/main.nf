@@ -146,7 +146,7 @@ workflow FASTQ_PREPROCESS_PARABRICKS {
         }
 
         if (val_save_mapped) {
-            CHANNEL_ALIGN_CREATE_CSV(cram_variant_calling, val_outdir, val_save_mapped, true)
+            CHANNEL_ALIGN_CREATE_CSV(cram_variant_calling, val_outdir, val_save_output_as_bam, true)
         }
     }
 

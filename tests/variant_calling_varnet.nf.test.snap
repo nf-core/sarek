@@ -67,6 +67,9 @@
                 }
             },
             [
+                "variantcalled.csv:md5,7663d27ebaff30e1415ebb37a69db127"
+            ],
+            [
                 "csv",
                 "csv/variantcalled.csv",
                 "multiqc",
@@ -229,10 +232,10 @@
             ],
             "No warnings"
         ],
-        "timestamp": "2026-11-01T17:32:33.49085294",
+        "timestamp": "2026-12-14T17:06:39.320340736",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.0"
         }
     },
     "-profile test --tools varnet --input recalibrated_tumoronly.csv --varnet_resources": {
@@ -289,6 +292,9 @@
                     "vcftools": "0.1.17"
                 }
             },
+            [
+                "variantcalled.csv:md5,6741396598e1c7b0e4b600bf57182c9d"
+            ],
             [
                 "csv",
                 "csv/variantcalled.csv",
@@ -437,10 +443,10 @@
             ],
             "No warnings"
         ],
-        "timestamp": "2026-11-05T22:19:02.601445427",
+        "timestamp": "2026-12-14T17:08:31.856247822",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.0"
         }
     },
     "-profile test --tools varnet --input recalibrated_somatic.csv": {
@@ -497,6 +503,9 @@
                     "vcftools": "0.1.17"
                 }
             },
+            [
+                "variantcalled.csv:md5,aae650d578e0787e81e1c1a675995ac7"
+            ],
             [
                 "csv",
                 "csv/variantcalled.csv",
@@ -655,10 +664,10 @@
             ],
             "No warnings"
         ],
-        "timestamp": "2026-11-01T17:30:20.093469416",
+        "timestamp": "2026-12-14T17:04:46.42108144",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.0"
         }
     },
     "-profile test --tools varnet --input recalibrated_tumoronly.csv --varnet_resources -stub": {
@@ -715,6 +724,9 @@
                     "vcftools": "0.1.17"
                 }
             },
+            [
+                "variantcalled.csv:md5,6741396598e1c7b0e4b600bf57182c9d"
+            ],
             [
                 "csv",
                 "csv/variantcalled.csv",
@@ -826,10 +838,10 @@
                 "WARN: nf-core pipelines do not accept positional arguments. The positional argument `true` has been detected."
             ]
         ],
-        "timestamp": "2026-11-01T17:33:09.111072404",
+        "timestamp": "2026-12-14T17:09:13.73018248",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.0"
         }
     },
     "-profile test --tools varnet --input recalibrated_somatic.csv -stub": {
@@ -886,6 +898,9 @@
                     "vcftools": "0.1.17"
                 }
             },
+            [
+                "variantcalled.csv:md5,aae650d578e0787e81e1c1a675995ac7"
+            ],
             [
                 "csv",
                 "csv/variantcalled.csv",
@@ -1012,10 +1027,10 @@
                 "WARN: nf-core pipelines do not accept positional arguments. The positional argument `true` has been detected."
             ]
         ],
-        "timestamp": "2026-11-01T17:33:52.001825565",
+        "timestamp": "2026-12-14T17:10:20.958988979",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.0"
         }
     },
     "-profile test --tools varnet --input recalibrated_tumoronly.csv --save_reference -stub": {
@@ -1075,6 +1090,9 @@
                     "vcftools": "0.1.17"
                 }
             },
+            [
+                "variantcalled.csv:md5,6741396598e1c7b0e4b600bf57182c9d"
+            ],
             [
                 "csv",
                 "csv/variantcalled.csv",
@@ -1196,10 +1214,10 @@
                 "WARN: nf-core pipelines do not accept positional arguments. The positional argument `true` has been detected."
             ]
         ],
-        "timestamp": "2026-11-12T12:04:54.606388963",
+        "timestamp": "2026-12-14T17:09:45.546895938",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.0"
         }
     }
 }
