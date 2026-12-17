@@ -65,6 +65,14 @@ workflow FASTQ_PREPROCESS_GATK {
     tools
     step
     sentieon_consensus
+    outdir
+    save_mapped
+    split_fastq
+    trim_fastq
+    umi_in_read_header
+    umi_location
+    umi_read_structure
+    use_gatk_spark
 
     main:
 
@@ -80,7 +88,7 @@ workflow FASTQ_PREPROCESS_GATK {
         // Additional options to be set up
 
         // UMI consensus calling
-        if (params.umi_read_structure) {
+        if (umi_read_structure) {
             FASTQ_CREATE_UMI_CONSENSUS_FGBIO(
                 input_fastq,
                 fasta,
@@ -111,7 +119,7 @@ workflow FASTQ_PREPROCESS_GATK {
         }
 
         // Trimming and/or splitting
-        if (params.trim_fastq || params.split_fastq > 0 || params.umi_location) {
+        if (trim_fastq || split_fastq > 0 || umi_location) {
 
             save_trimmed_fail = false
             save_merged = false
@@ -125,7 +133,7 @@ workflow FASTQ_PREPROCESS_GATK {
             reports = reports.mix(FASTP.out.json.collect { _meta, json -> json })
             reports = reports.mix(FASTP.out.html.collect { _meta, html -> html })
 
-            if (params.split_fastq) {
+            if (split_fastq) {
                 reads_for_bbsplit = FASTP.out.reads
                     .map { meta, reads ->
                         def read_files = reads.sort(false) { a, b -> a.getName().tokenize('.')[0] <=> b.getName().tokenize('.')[0] }.collate(2)
@@ -190,7 +198,7 @@ workflow FASTQ_PREPROCESS_GATK {
         aligned_bam = channel.empty()
         aligned_bai = channel.empty()
         // If UMIs started in read header or were put there by fastp, copy to RX tag
-        if (params.umi_in_read_header || params.umi_location) {
+        if (umi_in_read_header || umi_location) {
             FGBIO_COPYUMIFROMREADNAME(FASTQ_ALIGN.out.bam.map { meta, bam -> [meta, bam, []] })
             aligned_bam = FGBIO_COPYUMIFROMREADNAME.out.bam
             aligned_bai = FGBIO_COPYUMIFROMREADNAME.out.bai
@@ -238,17 +246,17 @@ workflow FASTQ_PREPROCESS_GATK {
 
         // gatk4 markduplicates can handle multiple bams as input, so no need to merge/index here
         // Except if and only if save_mapped or (skipping markduplicates and sentieon-dedup)
-        if (params.save_mapped || (('markduplicates' in skip_tools) && 'sentieon_dedup' !in tools)) {
+        if (save_mapped || (('markduplicates' in skip_tools) && 'sentieon_dedup' !in tools)) {
             // bams are merged (when multiple lanes from the same sample), indexed and then converted to cram
             BAM_MERGE_INDEX_SAMTOOLS(bam_mapped)
 
             BAM_TO_CRAM_MAPPING(BAM_MERGE_INDEX_SAMTOOLS.out.bam_bai, fasta.combine(fasta_fai).map { meta, fasta_, _meta_fai, fai -> [meta, fasta_, fai] }.collect())
             // Create CSV to restart from this step
             if (save_output_as_bam) {
-                CHANNEL_ALIGN_CREATE_CSV(BAM_MERGE_INDEX_SAMTOOLS.out.bam_bai, params.outdir, save_output_as_bam, false)
+                CHANNEL_ALIGN_CREATE_CSV(BAM_MERGE_INDEX_SAMTOOLS.out.bam_bai, outdir, save_output_as_bam, false)
             }
             else {
-                CHANNEL_ALIGN_CREATE_CSV(BAM_TO_CRAM_MAPPING.out.cram.join(BAM_TO_CRAM_MAPPING.out.crai, failOnDuplicate: true, failOnMismatch: true), params.outdir, save_output_as_bam, false)
+                CHANNEL_ALIGN_CREATE_CSV(BAM_TO_CRAM_MAPPING.out.cram.join(BAM_TO_CRAM_MAPPING.out.crai, failOnDuplicate: true, failOnMismatch: true), outdir, save_output_as_bam, false)
             }
         }
     }
@@ -269,7 +277,7 @@ workflow FASTQ_PREPROCESS_GATK {
         // Or bams that are specified in the samplesheet.csv when step is prepare_recalibration
         cram_for_markduplicates = step == 'mapping' ? bam_mapped : input_sample.map { meta, input, _index -> [meta, input] }
 
-        if (step == 'markduplicates' && params.umi_in_read_header) {
+        if (step == 'markduplicates' && umi_in_read_header) {
             FGBIO_COPYUMIFROMREADNAME(cram_for_markduplicates.map { meta, bam -> [meta, bam, []] })
             cram_for_markduplicates = FGBIO_COPYUMIFROMREADNAME.out.bam
         }
@@ -294,7 +302,7 @@ workflow FASTQ_PREPROCESS_GATK {
             // Gather QC reports
             reports = reports.mix(CRAM_QC_NO_MD.out.reports.collect { _meta, report -> [report] })
         }
-        else if (params.use_gatk_spark && params.use_gatk_spark.contains('markduplicates')) {
+        else if (use_gatk_spark && use_gatk_spark.contains('markduplicates')) {
             BAM_MARKDUPLICATES_SPARK(
                 cram_for_markduplicates,
                 dict,
@@ -311,7 +319,7 @@ workflow FASTQ_PREPROCESS_GATK {
         else if ('sentieon_dedup' in tools) {
             crai_for_markduplicates = step == 'mapping'
                 ? bai_mapped
-                : (params.umi_in_read_header ? FGBIO_COPYUMIFROMREADNAME.out.bai : input_sample.map { meta, _input, index -> [meta, index] })
+                : (umi_in_read_header ? FGBIO_COPYUMIFROMREADNAME.out.bai : input_sample.map { meta, _input, index -> [meta, index] })
             BAM_SENTIEON_DEDUP(
                 cram_for_markduplicates,
                 crai_for_markduplicates,
@@ -353,7 +361,7 @@ workflow FASTQ_PREPROCESS_GATK {
 
         // CSV should be written for the file actually output, either CRAM or BAM
         // Create CSV to restart from this step
-        CHANNEL_MARKDUPLICATES_CREATE_CSV(ch_md_cram_for_restart, csv_subfolder, params.outdir)
+        CHANNEL_MARKDUPLICATES_CREATE_CSV(ch_md_cram_for_restart, csv_subfolder, outdir)
     }
 
     if (step in ['mapping', 'markduplicates', 'prepare_recalibration']) {
@@ -384,7 +392,7 @@ workflow FASTQ_PREPROCESS_GATK {
             ch_table_bqsr_no_spark = channel.empty()
             ch_table_bqsr_spark = channel.empty()
 
-            if (params.use_gatk_spark && params.use_gatk_spark.contains('baserecalibrator')) {
+            if (use_gatk_spark && use_gatk_spark.contains('baserecalibrator')) {
                 BAM_BASERECALIBRATOR_SPARK(
                     ch_cram_for_bam_baserecalibrator,
                     dict,
@@ -426,7 +434,7 @@ workflow FASTQ_PREPROCESS_GATK {
             cram_applybqsr = ch_cram_for_bam_baserecalibrator.join(ch_table_bqsr, failOnDuplicate: true, failOnMismatch: true)
 
             // Create CSV to restart from this step
-            CHANNEL_BASERECALIBRATOR_CREATE_CSV(ch_md_cram_for_restart.join(ch_table_bqsr, failOnDuplicate: true), tools, skip_tools, step, csv_subfolder, params.outdir)
+            CHANNEL_BASERECALIBRATOR_CREATE_CSV(ch_md_cram_for_restart.join(ch_table_bqsr, failOnDuplicate: true), tools, skip_tools, step, csv_subfolder, outdir)
         }
     }
 
@@ -443,7 +451,7 @@ workflow FASTQ_PREPROCESS_GATK {
             cram_variant_calling_no_spark = channel.empty()
             cram_variant_calling_spark = channel.empty()
 
-            if (params.use_gatk_spark && params.use_gatk_spark.contains('baserecalibrator')) {
+            if (use_gatk_spark && use_gatk_spark.contains('baserecalibrator')) {
 
                 BAM_APPLYBQSR_SPARK(
                     cram_applybqsr,
@@ -481,7 +489,7 @@ workflow FASTQ_PREPROCESS_GATK {
                 )
 
             // Create CSV to restart from this step
-            CHANNEL_APPLYBQSR_CREATE_CSV(cram_variant_calling, params.outdir)
+            CHANNEL_APPLYBQSR_CREATE_CSV(cram_variant_calling, outdir)
         }
         else if (step == 'recalibrate') {
             // cram_variant_calling contains either:
