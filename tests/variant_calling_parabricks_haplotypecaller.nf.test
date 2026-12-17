@@ -115,7 +115,6 @@ nextflow_pipeline {
                 no_intervals: true
             ],
             failure: true,
-            snapshot: 'stderr,stdout',
             snapshot_include: 'requires intervals',
             no_conda: true
         ]

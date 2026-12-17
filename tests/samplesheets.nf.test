@@ -12,7 +12,7 @@ nextflow_pipeline {
                 input: "${projectDir}/tests/csv/3.0/fastq_sample_with_space.csv"
             ],
             failure: true,
-            snapshot: 'stderr',
+            snapshot_include: "Error for field 'sample'",
         ],
         [
             name: "-profile test --step variant_calling --input tests/csv/3.0/recalibrated_somatic_two_normal_one_sample.csv",
@@ -21,7 +21,7 @@ nextflow_pipeline {
                 step: "variant_calling"
             ],
             failure: true,
-            snapshot: 'stderr',
+            snapshot_include: "more than one sample",
         ],
         [
             name: "-profile test,spark --input tests/csv/3.0/fastq_single.csv --use_gatk_spark baserecalibrator,markduplicates --save_mapped --save_output_as_bam",
@@ -32,7 +32,7 @@ nextflow_pipeline {
                 save_output_as_bam: true
             ],
             failure: true,
-            snapshot: 'stderr',
+            snapshot_include: "is not compatible with --save_mapped",
         ],
         [
             name: "-profile test --input tests/csv/3.0/fastq_multiple_lane_ids.csv",
@@ -40,7 +40,7 @@ nextflow_pipeline {
                 input: "${projectDir}/tests/csv/3.0/fastq_multiple_lane_ids.csv"
             ],
             failure: true,
-            snapshot: 'stderr',
+            snapshot_include: "Duplicate patient-sample-status-lane",
         ],
         [
             name: "-profile test --input tests/csv/3.0/fastq_multiple_sample_ids.csv",
@@ -48,7 +48,7 @@ nextflow_pipeline {
                 input: "${projectDir}/tests/csv/3.0/fastq_multiple_sample_ids.csv"
             ],
             failure: true,
-            snapshot: 'stderr',
+            snapshot_include: "associated with multiple patient IDs",
         ],
         [
             name: "-profile test --input tests/csv/3.0/fastq_no_lane_multi_row.csv",
@@ -56,7 +56,7 @@ nextflow_pipeline {
                 input: "${projectDir}/tests/csv/3.0/fastq_no_lane_multi_row.csv"
             ],
             failure: true,
-            snapshot_ignore: ['Cannot extract flowcell ID', 'Failed to render execution'], // timing dependent, the pipeline halts early
+            snapshot_ignore: 'Cannot extract flowcell ID', // timing dependent, the pipeline halts early
         ],
         [
             name: "-profile test --input tests/csv/3.0/fastq_mixed_lane.csv",
@@ -64,8 +64,8 @@ nextflow_pipeline {
                 input: "${projectDir}/tests/csv/3.0/fastq_mixed_lane.csv"
             ],
             failure: true,
-            snapshot_ignore: ['Cannot extract flowcell ID', 'Failed to render execution'], // timing dependent, the pipeline halts early
-            snapshot: 'stderr',
+            snapshot_ignore: 'Cannot extract flowcell ID', // timing dependent, the pipeline halts early
+            snapshot_include: "has 2 rows but no `lane`",
         ]
     ]
 

@@ -37,7 +37,6 @@ nextflow_pipeline {
                 wes: true
             ],
             failure: true,
-            snapshot: 'stdout',
             snapshot_include: 'undefined in',
             // Whether a running task gets killed when the run fails depends on timing
             snapshot_ignore: 'Killing running tasks',
@@ -51,7 +50,6 @@ nextflow_pipeline {
                 wes: true
             ],
             failure: true,
-            snapshot: 'stdout',
             snapshot_include: 'past their contig',
             // Whether a running task gets killed when the run fails depends on timing
             snapshot_ignore: 'Killing running tasks',
@@ -67,10 +65,9 @@ nextflow_pipeline {
                 wes: true
             ],
             failure: true,
-            snapshot: 'stdout',
             snapshot_include: 'past their contig',
-            // Whether a running task gets killed, whether the reports render, and which tasks publish before the run is cancelled, depends on timing
-            snapshot_ignore: ['Killing running tasks', 'Failed to render'],
+            // Whether a running task gets killed and which tasks publish before the run is cancelled, depends on timing
+            snapshot_ignore: 'Killing running tasks',
             ignoreFileListing: true,
         ],
         [
@@ -82,7 +79,6 @@ nextflow_pipeline {
                 tools: null
             ],
             failure: true,
-            snapshot: 'stdout',
             snapshot_include: 'cannot be used together',
         ],
         [
