@@ -16,8 +16,8 @@ process GATK4_FILTERVARIANTTRANCHES {
     path dict
 
     output:
-    tuple val(meta), path("*.vcf.gz"), emit: vcf
-    tuple val(meta), path("*.vcf.gz.tbi"), emit: tbi
+    tuple val(meta), path("*.vcf.gz"), emit: vcf, optional: true
+    tuple val(meta), path("*.vcf.gz.tbi"), emit: tbi, optional: true
     tuple val("${task.process}"), val('gatk4'), eval("gatk --version | sed -n '/GATK.*v/s/.*v//p'"), topic: versions, emit: versions_gatk4
 
     when:
@@ -36,13 +36,31 @@ process GATK4_FILTERVARIANTTRANCHES {
         avail_mem = (task.memory.mega * 0.8).intValue()
     }
     """
+    status=0
     gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
         FilterVariantTranches \\
         --variant ${vcf} \\
         ${resource_list} \\
         --output ${prefix}.filtered.vcf.gz \\
         --tmp-dir . \\
-        ${args}
+        ${args} \\
+        2> filtervarianttranches.log || status=\$?
+    cat filtervarianttranches.log >&2
+
+    if [ \$status -ne 0 ]; then
+        # These errors mean the scores or resources leave nothing to filter, any other error fails the task
+        reason=\$(grep -F -m 1 \\
+            -e 'VCF contains no variants or no variants with INFO score key' \\
+            -e 'Neither SNP nor indel resource contains variants overlapping input' \\
+            -e 'SNPs are present in input VCF, but cannot be filtered' \\
+            -e 'Indels are present in input VCF, but cannot be filtered' \\
+            filtervarianttranches.log || true)
+        if [ -z "\$reason" ]; then
+            exit \$status
+        fi
+        echo "${meta.id}: FilterVariantTranches cannot filter this VCF, no filtered VCF was written. GATK: \$reason" >&2
+        rm -f ${prefix}.filtered.vcf.gz*
+    fi
     """
 
     stub:

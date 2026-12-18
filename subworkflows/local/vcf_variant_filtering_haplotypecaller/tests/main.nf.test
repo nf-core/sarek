@@ -1,0 +1,268 @@
+nextflow_workflow {
+
+    name "Test Subworkflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER"
+    script "../main.nf"
+    workflow "VCF_VARIANT_FILTERING_HAPLOTYPECALLER"
+
+    tag "cpu"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "vcf_variant_filtering_haplotypecaller"
+
+    test("VCF_VARIANT_FILTERING_HAPLOTYPECALLER - empty VCF is passed on, VCF with SNPs is filtered") {
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [
+                        [ id: 'empty', num_intervals: 1, variantcaller: 'haplotypecaller' ],
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/vcf/empty.vcf.gz', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/vcf/empty.vcf.gz.tbi', checkIfExists: true)
+                    ],
+                    [
+                        [ id: 'snps', num_intervals: 1, variantcaller: 'haplotypecaller' ],
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test_haplotcaller.cnn.vcf.gz', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test_haplotcaller.cnn.vcf.gz.tbi', checkIfExists: true)
+                    ]
+                )
+                input[1] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true) ])
+                input[2] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true) ])
+                input[3] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.dict', checkIfExists: true) ])
+                input[4] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true))
+                input[5] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz', checkIfExists: true))
+                input[6] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz.tbi', checkIfExists: true))
+                input[7] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz', checkIfExists: true))
+                input[8] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz.tbi', checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            def vcf = { id -> workflow.out.filtered_vcf.find { meta, _vcf -> meta.id == id }[1] }
+            def tbi = { id -> workflow.out.filtered_tbi.find { meta, _tbi -> meta.id == id }[1] }
+            def fvt_err = new File("${workDir}").listFiles().collectMany { dir -> dir.listFiles().toList() }.findAll { task -> new File(task, '.command.sh').exists() && new File(task, '.command.sh').text.contains('FilterVariantTranches') }.collect { task -> new File(task, '.command.err').text }.join('\n')
+            assertAll(
+                { assert workflow.success },
+                { assert fvt_err.contains('VCF contains no variants or no variants with INFO score key') },
+                { assert workflow.out.filtered_vcf.collect { meta, _vcf -> meta.id }.sort() == [ 'empty', 'snps' ] },
+                { assert workflow.out.filtered_tbi.collect { meta, _tbi -> meta.id }.sort() == [ 'empty', 'snps' ] },
+                { assert vcf('empty').endsWith('/empty.vcf.gz') },
+                { assert tbi('empty').endsWith('/empty.vcf.gz.tbi') },
+                { assert vcf('snps').endsWith('/snps.haplotypecaller.filtered.vcf.gz') },
+                { assert tbi('snps').endsWith('/snps.haplotypecaller.filtered.vcf.gz.tbi') },
+                { assert path(vcf('snps')).linesGzip.any { line -> line.startsWith('##FILTER=<ID=CNN_1D_SNP_Tranche') || line.startsWith('##FILTER=<ID=CNN_1D_INDEL_Tranche') } }
+            )
+        }
+    }
+
+    test("VCF_VARIANT_FILTERING_HAPLOTYPECALLER - VCF with no variant in the resources is passed on") {
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [
+                        [ id: 'snps', num_intervals: 1, variantcaller: 'haplotypecaller' ],
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test_haplotcaller.cnn.vcf.gz', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test_haplotcaller.cnn.vcf.gz.tbi', checkIfExists: true)
+                    ]
+                )
+                input[1] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true) ])
+                input[2] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true) ])
+                input[3] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.dict', checkIfExists: true) ])
+                input[4] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true))
+                // Mills holds no SNPs and none of this VCF's indels, so no variant matches a resource
+                input[5] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz', checkIfExists: true))
+                input[6] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz.tbi', checkIfExists: true))
+                input[7] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz', checkIfExists: true))
+                input[8] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz.tbi', checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            def fvt_err = new File("${workDir}").listFiles().collectMany { dir -> dir.listFiles().toList() }.findAll { task -> new File(task, '.command.sh').exists() && new File(task, '.command.sh').text.contains('FilterVariantTranches') }.collect { task -> new File(task, '.command.err').text }.join('\n')
+            assertAll(
+                { assert workflow.success },
+                { assert fvt_err.contains('Neither SNP nor indel resource contains variants overlapping input') },
+                { assert workflow.out.filtered_vcf.size() == 1 },
+                { assert workflow.out.filtered_tbi.size() == 1 },
+                { assert workflow.out.filtered_vcf[0][1].endsWith('/test_haplotcaller.cnn.vcf.gz') },
+                { assert workflow.out.filtered_tbi[0][1].endsWith('/test_haplotcaller.cnn.vcf.gz.tbi') }
+            )
+        }
+    }
+
+    test("VCF_VARIANT_FILTERING_HAPLOTYPECALLER - VCF whose SNPs are not in the resources is passed on") {
+
+        setup {
+            run("HTSLIB_BGZIPTABIX") {
+                script "../../../../modules/nf-core/htslib/bgziptabix/main.nf"
+                process {
+                    """
+                    // The indel is in Mills, the SNP is in no resource
+                    input[0] = channel.of('##fileformat=VCFv4.2\\n##contig=<ID=chr22,length=40001>\\n##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\\n#CHROM\\tPOS\\tID\\tREF\\tALT\\tQUAL\\tFILTER\\tINFO\\tFORMAT\\tsample\\nchr22\\t3857\\t.\\tG\\tGA\\t50\\t.\\t.\\tGT\\t0/1\\nchr22\\t5000\\t.\\tA\\tG\\t50\\t.\\t.\\tGT\\t0/1\\n')
+                        .collectFile(name: 'snp_not_in_resources.vcf')
+                        .map { vcf -> [ [ id: 'snp_not_in_resources' ], vcf, [], [] ] }
+                    input[1] = 'compress'
+                    input[2] = true
+                    input[3] = 'vcf'
+                    """
+                }
+            }
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = HTSLIB_BGZIPTABIX.out.output.join(HTSLIB_BGZIPTABIX.out.index, failOnDuplicate: true, failOnMismatch: true)
+                    .map { meta, vcf, tbi -> [ meta + [ num_intervals: 1, variantcaller: 'haplotypecaller' ], vcf, tbi ] }
+                input[1] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true) ])
+                input[2] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true) ])
+                input[3] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.dict', checkIfExists: true) ])
+                input[4] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true))
+                input[5] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz', checkIfExists: true))
+                input[6] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz.tbi', checkIfExists: true))
+                input[7] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz', checkIfExists: true))
+                input[8] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz.tbi', checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            def fvt_err = new File("${workDir}").listFiles().collectMany { dir -> dir.listFiles().toList() }.findAll { task -> new File(task, '.command.sh').exists() && new File(task, '.command.sh').text.contains('FilterVariantTranches') }.collect { task -> new File(task, '.command.err').text }.join('\n')
+            assertAll(
+                { assert workflow.success },
+                { assert fvt_err.contains('SNPs are present in input VCF, but cannot be filtered') },
+                { assert workflow.out.filtered_vcf.size() == 1 },
+                { assert workflow.out.filtered_tbi.size() == 1 },
+                { assert workflow.out.filtered_vcf[0][1].endsWith('/snp_not_in_resources.vcf.gz') },
+                { assert workflow.out.filtered_tbi[0][1].endsWith('/snp_not_in_resources.vcf.gz.tbi') }
+            )
+        }
+    }
+
+    test("VCF_VARIANT_FILTERING_HAPLOTYPECALLER - VCF whose indels are not in the resources is passed on") {
+
+        setup {
+            run("HTSLIB_BGZIPTABIX") {
+                script "../../../../modules/nf-core/htslib/bgziptabix/main.nf"
+                process {
+                    """
+                    // The SNP is in dbSNP, the deletion is in no resource
+                    input[0] = channel.of('##fileformat=VCFv4.2\\n##contig=<ID=chr22,length=40001>\\n##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\\n#CHROM\\tPOS\\tID\\tREF\\tALT\\tQUAL\\tFILTER\\tINFO\\tFORMAT\\tsample\\nchr22\\t1982\\t.\\tA\\tG\\t50\\t.\\t.\\tGT\\t0/1\\nchr22\\t6000\\t.\\tGT\\tG\\t50\\t.\\t.\\tGT\\t0/1\\n')
+                        .collectFile(name: 'indel_not_in_resources.vcf')
+                        .map { vcf -> [ [ id: 'indel_not_in_resources' ], vcf, [], [] ] }
+                    input[1] = 'compress'
+                    input[2] = true
+                    input[3] = 'vcf'
+                    """
+                }
+            }
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = HTSLIB_BGZIPTABIX.out.output.join(HTSLIB_BGZIPTABIX.out.index, failOnDuplicate: true, failOnMismatch: true)
+                    .map { meta, vcf, tbi -> [ meta + [ num_intervals: 1, variantcaller: 'haplotypecaller' ], vcf, tbi ] }
+                input[1] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true) ])
+                input[2] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true) ])
+                input[3] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.dict', checkIfExists: true) ])
+                input[4] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true))
+                input[5] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz', checkIfExists: true))
+                input[6] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz.tbi', checkIfExists: true))
+                input[7] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz', checkIfExists: true))
+                input[8] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz.tbi', checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            def fvt_err = new File("${workDir}").listFiles().collectMany { dir -> dir.listFiles().toList() }.findAll { task -> new File(task, '.command.sh').exists() && new File(task, '.command.sh').text.contains('FilterVariantTranches') }.collect { task -> new File(task, '.command.err').text }.join('\n')
+            assertAll(
+                { assert workflow.success },
+                { assert fvt_err.contains('Indels are present in input VCF, but cannot be filtered') },
+                { assert workflow.out.filtered_vcf.size() == 1 },
+                { assert workflow.out.filtered_tbi.size() == 1 },
+                { assert workflow.out.filtered_vcf[0][1].endsWith('/indel_not_in_resources.vcf.gz') },
+                { assert workflow.out.filtered_tbi[0][1].endsWith('/indel_not_in_resources.vcf.gz.tbi') }
+            )
+        }
+    }
+
+    test("VCF_VARIANT_FILTERING_HAPLOTYPECALLER - other FilterVariantTranches errors fail the run") {
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [
+                        [ id: 'snps', num_intervals: 1, variantcaller: 'haplotypecaller' ],
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test_haplotcaller.cnn.vcf.gz', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test_haplotcaller.cnn.vcf.gz.tbi', checkIfExists: true)
+                    ]
+                )
+                input[1] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true) ])
+                input[2] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true) ])
+                input[3] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.dict', checkIfExists: true) ])
+                input[4] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true))
+                // A chr21 resource for a chr22 VCF makes FilterVariantTranches fail on incompatible contigs
+                input[5] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test2_haplotc.vcf.gz', checkIfExists: true))
+                input[6] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test2_haplotc.vcf.gz.tbi', checkIfExists: true))
+                input[7] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test2_haplotc.vcf.gz', checkIfExists: true))
+                input[8] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test2_haplotc.vcf.gz.tbi', checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.trace.failed().size() == 1 },
+                { assert workflow.trace.failed()[0].name.contains('FILTERVARIANTTRANCHES') }
+            )
+        }
+    }
+
+    test("VCF_VARIANT_FILTERING_HAPLOTYPECALLER - empty VCF and VCF with SNPs - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [
+                        [ id: 'empty', num_intervals: 1, variantcaller: 'haplotypecaller' ],
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/vcf/empty.vcf.gz', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/vcf/empty.vcf.gz.tbi', checkIfExists: true)
+                    ],
+                    [
+                        [ id: 'snps', num_intervals: 1, variantcaller: 'haplotypecaller' ],
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test_haplotcaller.cnn.vcf.gz', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gatk/haplotypecaller_calls/test_haplotcaller.cnn.vcf.gz.tbi', checkIfExists: true)
+                    ]
+                )
+                input[1] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true) ])
+                input[2] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true) ])
+                input[3] = channel.value([ [ id: 'genome' ], file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.dict', checkIfExists: true) ])
+                input[4] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true))
+                input[5] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz', checkIfExists: true))
+                input[6] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/mills_and_1000G.indels.vcf.gz.tbi', checkIfExists: true))
+                input[7] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz', checkIfExists: true))
+                input[8] = channel.value(file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/vcf/dbsnp_146.hg38.vcf.gz.tbi', checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.filtered_vcf.collect { meta, _vcf -> meta.id }.sort() == [ 'empty', 'snps' ] },
+                { assert workflow.out.filtered_tbi.collect { meta, _tbi -> meta.id }.sort() == [ 'empty', 'snps' ] }
+            )
+        }
+    }
+}
