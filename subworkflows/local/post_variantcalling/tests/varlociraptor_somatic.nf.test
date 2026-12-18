@@ -1,0 +1,256 @@
+nextflow_workflow {
+
+    name "Test Subworkflow POST_VARIANTCALLING - Varlociraptor somatic regressions"
+    script "../main.nf"
+    workflow "POST_VARIANTCALLING"
+    config "./varlociraptor_somatic.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "post_variantcalling"
+    tag "varlociraptor"
+
+    test("Somatic Strelka pairs each VCF with its matching tabix index out of order - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+                varlociraptor_chunk_size = 1
+            }
+            workflow {
+                """
+                def inputs = file("\${workDir}/inputs")
+                inputs.mkdirs()
+
+                def normal_cram   = file("\${inputs}/normal.cram")
+                def normal_crai   = file("\${inputs}/normal.cram.crai")
+                def tumor_cram    = file("\${inputs}/tumor.cram")
+                def tumor_crai    = file("\${inputs}/tumor.cram.crai")
+                def fasta_file    = file("\${inputs}/genome.fasta")
+                def fai_file      = file("\${inputs}/genome.fasta.fai")
+                def strelka_snvs  = file("\${inputs}/tumor_vs_normal.strelka.somatic_snvs.vcf.gz")
+                def strelka_indel = file("\${inputs}/tumor_vs_normal.strelka.somatic_indels.vcf.gz")
+                def strelka_germ  = file("\${inputs}/normal.strelka.variants.vcf.gz")
+                [normal_cram, normal_crai, tumor_cram, tumor_crai, fasta_file, fai_file, strelka_snvs, strelka_indel, strelka_germ].each { f ->
+                    f.text = "stub\\n"
+                }
+
+                def pair_meta   = [id: 'tumor_vs_normal', patient: 'test', sample: 'tumor_vs_normal', sex: 'XX', status: 1, normal_id: 'normal_sample', tumor_id: 'tumor_sample', contamination: 0.0]
+                def normal_meta = [id: 'normal_sample', patient: 'test', sample: 'normal_sample', sex: 'XX', status: 0]
+
+                input[0]  = ['strelka', 'varlociraptor']
+                input[1]  = channel.empty()
+                input[2]  = channel.of([normal_meta + [variantcaller: 'strelka'], strelka_germ])
+                input[3]  = channel.empty()
+                input[4]  = channel.empty()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.of([pair_meta, normal_cram, normal_crai, tumor_cram, tumor_crai])
+                input[8]  = channel.of(
+                    [pair_meta + [variantcaller: 'strelka'], strelka_snvs],
+                    [pair_meta + [variantcaller: 'strelka'], strelka_indel]
+                )
+                input[9]  = channel.empty()
+                input[10] = channel.of([[id: 'fasta'], fasta_file])
+                input[11] = channel.of([[id: 'fai'], fai_file])
+                input[12] = false
+                input[13] = false
+                input[14] = false
+                input[15] = false
+                input[16] = params.varlociraptor_chunk_size
+                input[17] = 'germline'
+                input[18] = 'somatic_tumor_high somatic_tumor_low'
+                input[19] = 'somatic_tumor_high somatic_tumor_low'
+                input[20] = 0.05
+                input[21] = channel.fromPath("\${projectDir}/assets/varlociraptor_germline.yte.yaml").collect()
+                input[22] = channel.fromPath("\${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect()
+                input[23] = channel.fromPath("\${projectDir}/assets/varlociraptor_tumor_only.yte.yaml").collect()
+                """
+            }
+        }
+
+        then {
+            def nextflow_log = new File(workDir).parentFile.toPath().resolve('meta/nextflow.log').text
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.vcfs.size() == 1 },
+                { assert workflow.out.tbis.size() == 1 },
+                { assert workflow.out.vcfs[0][0].variantcaller == 'strelka' },
+                { assert workflow.out.vcfs[0][0].publish_dir == 'varlociraptor' },
+                { assert !nextflow_log.contains('Varlociraptor skips somatic Manta SV VCFs') }
+            )
+        }
+    }
+
+    test("Somatic Manta VCFs are excluded with warning while SNV callers run - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+                varlociraptor_chunk_size = 1
+            }
+            workflow {
+                """
+                def inputs = file("\${workDir}/inputs")
+                inputs.mkdirs()
+
+                def normal_cram    = file("\${inputs}/normal.cram")
+                def normal_crai    = file("\${inputs}/normal.cram.crai")
+                def tumor_cram     = file("\${inputs}/tumor.cram")
+                def tumor_crai     = file("\${inputs}/tumor.cram.crai")
+                def fasta_file     = file("\${inputs}/genome.fasta")
+                def fai_file       = file("\${inputs}/genome.fasta.fai")
+                def strelka_snvs   = file("\${inputs}/tumor_vs_normal.strelka.somatic_snvs.vcf.gz")
+                def strelka_indel  = file("\${inputs}/tumor_vs_normal.strelka.somatic_indels.vcf.gz")
+                def freebayes_som  = file("\${inputs}/tumor_vs_normal.freebayes.vcf.gz")
+                def manta_diploid  = file("\${inputs}/tumor_vs_normal.manta.diploid_sv.vcf.gz")
+                def manta_somatic  = file("\${inputs}/tumor_vs_normal.manta.somatic_sv.vcf.gz")
+                def strelka_germ   = file("\${inputs}/normal.strelka.variants.vcf.gz")
+                def freebayes_germ = file("\${inputs}/normal.freebayes.vcf.gz")
+                def manta_germ     = file("\${inputs}/normal.manta.diploid_sv.vcf.gz")
+                [
+                    normal_cram, normal_crai, tumor_cram, tumor_crai, fasta_file, fai_file,
+                    strelka_snvs, strelka_indel, freebayes_som, manta_diploid, manta_somatic,
+                    strelka_germ, freebayes_germ, manta_germ
+                ].each { f ->
+                    f.text = "stub\\n"
+                }
+
+                def pair_meta   = [id: 'tumor_vs_normal', patient: 'test', sample: 'tumor_vs_normal', sex: 'XX', status: 1, normal_id: 'normal_sample', tumor_id: 'tumor_sample', contamination: 0.0]
+                def normal_meta = [id: 'normal_sample', patient: 'test', sample: 'normal_sample', sex: 'XX', status: 0]
+
+                input[0]  = ['manta', 'strelka', 'freebayes', 'varlociraptor']
+                input[1]  = channel.empty()
+                input[2]  = channel.of(
+                    [normal_meta + [variantcaller: 'strelka'], strelka_germ],
+                    [normal_meta + [variantcaller: 'freebayes'], freebayes_germ],
+                    [normal_meta + [variantcaller: 'manta'], manta_germ]
+                )
+                input[3]  = channel.empty()
+                input[4]  = channel.empty()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.of([pair_meta, normal_cram, normal_crai, tumor_cram, tumor_crai])
+                input[8]  = channel.of(
+                    [pair_meta + [variantcaller: 'strelka'], strelka_snvs],
+                    [pair_meta + [variantcaller: 'strelka'], strelka_indel],
+                    [pair_meta + [variantcaller: 'freebayes'], freebayes_som],
+                    [pair_meta + [variantcaller: 'manta'], manta_diploid],
+                    [pair_meta + [variantcaller: 'manta'], manta_somatic]
+                )
+                input[9]  = channel.empty()
+                input[10] = channel.of([[id: 'fasta'], fasta_file])
+                input[11] = channel.of([[id: 'fai'], fai_file])
+                input[12] = false
+                input[13] = false
+                input[14] = false
+                input[15] = false
+                input[16] = params.varlociraptor_chunk_size
+                input[17] = 'germline'
+                input[18] = 'somatic_tumor_high somatic_tumor_low'
+                input[19] = 'somatic_tumor_high somatic_tumor_low'
+                input[20] = 0.05
+                input[21] = channel.fromPath("\${projectDir}/assets/varlociraptor_germline.yte.yaml").collect()
+                input[22] = channel.fromPath("\${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect()
+                input[23] = channel.fromPath("\${projectDir}/assets/varlociraptor_tumor_only.yte.yaml").collect()
+                """
+            }
+        }
+
+        then {
+            def nextflow_log = new File(workDir).parentFile.toPath().resolve('meta/nextflow.log').text
+            assertAll(
+                { assert workflow.success },
+                { assert nextflow_log.contains('Varlociraptor skips somatic Manta SV VCFs') },
+                { assert workflow.out.vcfs.collect { meta, _vcf -> meta.variantcaller }.sort() == ['freebayes', 'strelka'] },
+                { assert workflow.out.tbis.size() == 2 },
+                { assert workflow.out.vcfs.every { meta, _vcf -> meta.publish_dir == 'varlociraptor' } },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('TABIX_SOMATIC') } == 3 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('TABIX_GERMLINE') } == 2 }
+            )
+        }
+    }
+
+    test("Manta-only somatic input completes cleanly while germline Manta runs - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "${outputDir}"
+                varlociraptor_chunk_size = 1
+            }
+            workflow {
+                """
+                def inputs = file("\${workDir}/inputs")
+                inputs.mkdirs()
+
+                def normal_cram   = file("\${inputs}/normal.cram")
+                def normal_crai   = file("\${inputs}/normal.cram.crai")
+                def tumor_cram    = file("\${inputs}/tumor.cram")
+                def tumor_crai    = file("\${inputs}/tumor.cram.crai")
+                def fasta_file    = file("\${inputs}/genome.fasta")
+                def fai_file      = file("\${inputs}/genome.fasta.fai")
+                def manta_diploid = file("\${inputs}/tumor_vs_normal.manta.diploid_sv.vcf.gz")
+                def manta_somatic = file("\${inputs}/tumor_vs_normal.manta.somatic_sv.vcf.gz")
+                def manta_germ    = file("\${inputs}/normal.manta.diploid_sv.vcf.gz")
+                [
+                    normal_cram, normal_crai, tumor_cram, tumor_crai, fasta_file, fai_file,
+                    manta_diploid, manta_somatic, manta_germ
+                ].each { f ->
+                    f.text = "stub\\n"
+                }
+
+                def pair_meta   = [id: 'tumor_vs_normal', patient: 'test', sample: 'tumor_vs_normal', sex: 'XX', status: 1, normal_id: 'normal_sample', tumor_id: 'tumor_sample', contamination: 0.0]
+                def normal_meta = [id: 'normal_sample', patient: 'test', sample: 'normal_sample', sex: 'XX', status: 0]
+
+                input[0]  = ['manta', 'varlociraptor']
+                input[1]  = channel.of([normal_meta, normal_cram, normal_crai])
+                input[2]  = channel.of([normal_meta + [variantcaller: 'manta'], manta_germ])
+                input[3]  = channel.empty()
+                input[4]  = channel.empty()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.of([pair_meta, normal_cram, normal_crai, tumor_cram, tumor_crai])
+                input[8]  = channel.of(
+                    [pair_meta + [variantcaller: 'manta'], manta_diploid],
+                    [pair_meta + [variantcaller: 'manta'], manta_somatic]
+                )
+                input[9]  = channel.empty()
+                input[10] = channel.of([[id: 'fasta'], fasta_file])
+                input[11] = channel.of([[id: 'fai'], fai_file])
+                input[12] = false
+                input[13] = false
+                input[14] = false
+                input[15] = false
+                input[16] = params.varlociraptor_chunk_size
+                input[17] = 'germline'
+                input[18] = 'somatic_tumor_high somatic_tumor_low'
+                input[19] = 'somatic_tumor_high somatic_tumor_low'
+                input[20] = 0.05
+                input[21] = channel.fromPath("\${projectDir}/assets/varlociraptor_germline.yte.yaml").collect()
+                input[22] = channel.fromPath("\${projectDir}/assets/varlociraptor_somatic.yte.yaml").collect()
+                input[23] = channel.fromPath("\${projectDir}/assets/varlociraptor_tumor_only.yte.yaml").collect()
+                """
+            }
+        }
+
+        then {
+            def nextflow_log = new File(workDir).parentFile.toPath().resolve('meta/nextflow.log').text
+            assertAll(
+                { assert workflow.success },
+                { assert nextflow_log.contains('Varlociraptor skips somatic Manta SV VCFs') },
+                { assert workflow.out.vcfs.size() == 1 },
+                { assert workflow.out.tbis.size() == 1 },
+                { assert workflow.out.vcfs[0][0].id == 'normal_sample' },
+                { assert workflow.out.vcfs[0][0].variantcaller == 'manta' },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('TABIX_SOMATIC') } == 0 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('TABIX_GERMLINE') } == 0 }
+            )
+        }
+    }
+}

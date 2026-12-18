@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2417](https://github.com/nf-core/sarek/pull/2417) - `--tools sentieon_dnascope,sentieon_haplotyper --joint_germline` no longer fails at start-up, and the two joint VCFs are published to their own caller's folder instead of overwriting each other in `sentieon_dnascope`
 - [#2439](https://github.com/nf-core/sarek/pull/2439) - `--tools` and `--skip_tools` values are no longer marked invalid in Seqera Platform launch forms
 - [#2486](https://github.com/nf-core/sarek/pull/2486) - Use Singularity images in local modules when `containerEngine` is `apptainer`
+- [#2487](https://github.com/nf-core/sarek/pull/2487) - Varlociraptor somatic calling now runs for every tumour/normal pair and caller: somatic-only callers (such as Mutect2, LoFreq and MuSE) are no longer dropped and no longer wait for germline calling, tumours sharing a normal sample are kept apart, VCFs are paired with their own tabix index, and somatic Manta SV VCFs are skipped with a warning ([#2443](https://github.com/nf-core/sarek/issues/2443), [#2447](https://github.com/nf-core/sarek/issues/2447), [#2448](https://github.com/nf-core/sarek/issues/2448))
 
 ### Removed
 
