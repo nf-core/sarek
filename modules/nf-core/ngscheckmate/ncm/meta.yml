@@ -1,21 +1,37 @@
 name: ngscheckmate_ncm
-description: Determining whether sequencing data comes from the same individual by
-  using SNP matching. Designed for humans on vcf or bam files.
+description: Determining whether sequencing data comes from the same individual by using SNP matching. Designed for humans on vcf or bam files.
 keywords:
   - ngscheckmate
   - matching
   - snp
 tools:
   - ngscheckmate:
-      description: NGSCheckMate is a software package for identifying next generation
-        sequencing (NGS) data files from the same individual, including matching between
-        DNA and RNA.
+      description: NGSCheckMate is a software package for identifying next generation sequencing (NGS) data files from the same individual, including matching between DNA and RNA.
       homepage: https://github.com/parklab/NGSCheckMate
       documentation: https://github.com/parklab/NGSCheckMate
       tool_dev_url: https://github.com/parklab/NGSCheckMate
       doi: "10.1093/nar/gkx193"
-      licence: ["MIT"]
+      publication:
+        author: "Lee, S., Lee, S., Ouellette, S., Park, W., Lee, E. A. & Park, P. J."
+        year: 2017
+        title: "NGSCheckMate: software for validating sample identity in next-generation sequencing studies within and across data types"
+        source: "Nucleic Acids Research"
+      licence:
+        - "MIT"
       identifier: biotools:ngscheckmate
+  - bcftools:
+      description: Tools for variant calling and manipulating VCFs and BCFs
+      homepage: http://samtools.github.io/bcftools/bcftools.html
+      documentation: https://samtools.github.io/bcftools/bcftools.html
+      tool_dev_url: https://github.com/samtools/bcftools
+      doi: 10.1093/gigascience/giab008
+      publication:
+        author: "Danecek, P., Bonfield, J. K., Liddle, J., Marshall, J., Ohan, V., Pollard, M. O., Whitwham, A., Keane, T., McCarthy, S. A., Davies, R. M. & Li, H."
+        year: 2021
+        title: "Twelve years of SAMtools and BCFtools"
+        source: "GigaScience"
+      licence: ["MIT"]
+      identifier: biotools:bcftools
 input:
   - - meta:
         type: map
@@ -24,8 +40,7 @@ input:
           e.g. [ id:'test']
     - files:
         type: file
-        description: VCF or BAM files for each sample, in a merged channel (possibly
-          gzipped). BAM files require an index too.
+        description: VCF or BAM files for each sample, in a merged channel (possibly gzipped). BAM files require an index too.
         pattern: "*.{vcf,vcf.gz,bam,bai}"
         ontologies: []
   - - meta2:
@@ -84,8 +99,7 @@ output:
           ontologies: []
       - "*_all.txt":
           type: file
-          description: A txt file containing all the sample comparisons, whether they
-            match or not
+          description: A txt file containing all the sample comparisons, whether they match or not
           pattern: "*all.txt"
           ontologies: []
   pdf:
@@ -107,8 +121,7 @@ output:
           ontologies: []
       - "*.vcf":
           type: file
-          description: If ran in bam mode, vcf files for each sample giving the SNP
-            calls used
+          description: If ran in bam mode, vcf files for each sample giving the SNP calls used
           pattern: "*.vcf"
           ontologies: []
   versions_ngscheckmate:
@@ -118,9 +131,20 @@ output:
       - ngscheckmate:
           type: string
           description: The tool name
-      - "ncm.py --help | sed '7!d;s/.* v//g'":
-          type: string
+      - ncm.py --help | sed '7!d;s/.* v//g':
+          type: eval
           description: The command used to generate the version of the tool
+
+  versions_bcftools:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - bcftools:
+          type: string
+          description: The name of the tool
+      - bcftools --version | sed '1!d; s/^.*bcftools //':
+          type: eval
+          description: The expression to obtain the version of the tool
 
 topics:
   versions:
@@ -130,10 +154,45 @@ topics:
       - ngscheckmate:
           type: string
           description: The tool name
-      - "ncm.py --help | sed '7!d;s/.* v//g'":
-          type: string
+      - ncm.py --help | sed '7!d;s/.* v//g':
+          type: eval
           description: The command used to generate the version of the tool
+
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - bcftools:
+          type: string
+          description: The name of the tool
+      - bcftools --version | sed '1!d; s/^.*bcftools //':
+          type: eval
+          description: The expression to obtain the version of the tool
+
 authors:
   - "@sppearce"
 maintainers:
   - "@sppearce"
+containers:
+  docker:
+    linux/amd64:
+      name: community.wave.seqera.io/library/bcftools_htslib_ngscheckmate:f79d3ada00495af3
+      build_id: bd-f79d3ada00495af3_1
+      scan_id: sc-f8764d66dc6cf8fe_1
+    linux/arm64:
+      name: community.wave.seqera.io/library/bcftools_htslib_ngscheckmate:d322188b1bf09632
+      build_id: bd-d322188b1bf09632_1
+      scan_id: sc-b68a472f0dc674cf_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/bcftools_htslib_ngscheckmate:ae904cd4905f7995
+      build_id: bd-ae904cd4905f7995_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/d3/d302c7f3cfca53ceaf1b326655687d6354fbfbc40da33ba29f1a90f8fab173e6/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/bcftools_htslib_ngscheckmate:9d1cd3687fde15dd
+      build_id: bd-9d1cd3687fde15dd_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/64/643c1bd726dd16bf3a634ed3ffc0bfa573b5b254da7e0450a1e910bd1f4619d6/data
+  conda:
+    linux/amd64:
+      lock_file: modules/nf-core/ngscheckmate/ncm/.conda-lock/linux_amd64-bd-f79d3ada00495af3_1.txt
+    linux/arm64:
+      lock_file: modules/nf-core/ngscheckmate/ncm/.conda-lock/linux_arm64-bd-d322188b1bf09632_1.txt

@@ -25,13 +25,15 @@ nextflow_pipeline {
             no_conda: true
         ],
         [
-            name: "-profile test --input tests/csv/3.0/fastq_single.csv --tools cnvkit,deepvariant,freebayes,mpileup,strelka,tiddit",
+            name: "-profile test --input tests/csv/3.0/fastq_single.csv --tools cnvkit,deepvariant,freebayes,mpileup,strelka,tiddit --concatenate_vcfs",
             params: [
                 input: "${projectDir}/tests/csv/3.0/fastq_single.csv",
-                tools: "cnvkit,deepvariant,freebayes,mpileup,strelka,tiddit"
+                tools: "cnvkit,deepvariant,freebayes,mpileup,strelka,tiddit",
+                concatenate_vcfs: true
             ],
             include_freebayes_unfiltered: true,
-            ignoreFiles: '**/*.freebayes.vcf{,.gz}',
+            vcf_sample_check: true,
+            ignoreFiles: '**/{test.germline,*.freebayes}.vcf{,.gz}',
             no_conda: true
         ]
     ]

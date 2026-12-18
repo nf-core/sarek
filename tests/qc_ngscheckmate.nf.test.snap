@@ -4,7 +4,7 @@
             18,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BEDTOOLS_SORT": {
                     "bedtools": "2.31.1"
@@ -17,6 +17,7 @@
                     "mosdepth": "0.3.14"
                 },
                 "NGSCHECKMATE_NCM": {
+                    "bcftools": "1.21",
                     "ngscheckmate": "1.0.1"
                 },
                 "SAMTOOLS_STATS": {
@@ -121,10 +122,10 @@
                 "WARN: nf-core pipelines do not accept positional arguments. The positional argument `true` has been detected."
             ]
         ],
-        "timestamp": "2026-10-30T09:57:53.048694442",
+        "timestamp": "2026-12-11T12:54:39.036118132",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     },
     "-profile test --tools ngscheckmate": {
@@ -132,7 +133,7 @@
             18,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BEDTOOLS_SORT": {
                     "bedtools": "2.31.1"
@@ -145,6 +146,7 @@
                     "mosdepth": "0.3.14"
                 },
                 "NGSCHECKMATE_NCM": {
+                    "bcftools": "1.21",
                     "ngscheckmate": "1.0.1"
                 },
                 "SAMTOOLS_STATS": {
@@ -291,17 +293,17 @@
             "No BAM files",
             "No CRAM files",
             [
-                "sample1.ngscheckmate.vcf.gz:md5,5cffc2b460469247b346b2399dc016fd",
-                "sample2.ngscheckmate.vcf.gz:md5,17c1253ed56084291e919586ecf9dca",
-                "sample3.ngscheckmate.vcf.gz:md5,5cffc2b460469247b346b2399dc016fd",
-                "sample4.ngscheckmate.vcf.gz:md5,17c1253ed56084291e919586ecf9dca"
+                "sample1.ngscheckmate.vcf.gz:md5,1ec4153f96e2a0d85ca0117588572080",
+                "sample2.ngscheckmate.vcf.gz:md5,2f97c1bf5e1e586a825aff95ff81f4ea",
+                "sample3.ngscheckmate.vcf.gz:md5,1ec4153f96e2a0d85ca0117588572080",
+                "sample4.ngscheckmate.vcf.gz:md5,2f97c1bf5e1e586a825aff95ff81f4ea"
             ],
             "No warnings"
         ],
-        "timestamp": "2026-10-30T09:56:49.642599132",
+        "timestamp": "2026-12-11T12:53:51.277781211",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.6"
         }
     },
     "-profile test --tools NGSCheckMate (mixed case) -stub": {
@@ -309,7 +311,7 @@
             18,
             {
                 "BCFTOOLS_MPILEUP": {
-                    "bcftools": "1.23.1"
+                    "bcftools": "1.25"
                 },
                 "BEDTOOLS_SORT": {
                     "bedtools": "2.31.1"
@@ -322,6 +324,7 @@
                     "mosdepth": "0.3.14"
                 },
                 "NGSCHECKMATE_NCM": {
+                    "bcftools": "1.21",
                     "ngscheckmate": "1.0.1"
                 },
                 "SAMTOOLS_STATS": {
@@ -424,10 +427,10 @@
             ],
             "No warnings"
         ],
-        "timestamp": "2026-11-12T14:54:09.631566641",
+        "timestamp": "2026-12-11T12:55:24.773785425",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.3"
+            "nextflow": "26.10.6"
         }
     }
 }

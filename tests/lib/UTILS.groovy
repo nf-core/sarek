@@ -77,6 +77,14 @@ class UTILS {
                 // It will only print the vcf summary to avoid differing md5sums because of small differences in QUAL score
                 assertion.add(freebayes_unfiltered.isEmpty() ? 'No Freebayes unfiltered VCF files' : freebayes_unfiltered.collect { file -> [ file.tokenize('/').last(), path(absolutePath(file)).vcf.summary ] })
             }
+            if (scenario.vcf_sample_check) {
+                // all VCFs of one sample folder (every caller, plus concat) must carry the same sample names, or bcftools concat fails
+                def sample_names = getAllFilesFromPath(outdir, include: ['variant_calling/**/*.vcf.gz'])
+                    .groupBy { file -> file.toString().tokenize('/')[-2] }
+                    .collectEntries { sample, files -> [sample, files.collect { file -> path(absolutePath(file)).linesGzip.find { it.startsWith('#CHROM') }.split('\t').drop(9).join(',') }.unique().sort()] }
+                assert sample_names && sample_names.every { _sample, names -> names.size() == 1 } : "Sample names differ between VCFs: ${sample_names}"
+                assertion.add(sample_names.sort())
+            }
             if (scenario.no_vcf_md5sum) {
                 // Will print the summary instead of the md5sum for vcf files
                 assertion.add(vcf_files.isEmpty() ? 'No VCF files' : vcf_files.collect { file -> [ file.tokenize('/').last(), path(absolutePath(file)).vcf.summary ] })
