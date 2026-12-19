@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2417](https://github.com/nf-core/sarek/pull/2417) - `--tools sentieon_dnascope,sentieon_haplotyper --joint_germline` no longer fails at start-up, and the two joint VCFs are published to their own caller's folder instead of overwriting each other in `sentieon_dnascope`
 - [#2439](https://github.com/nf-core/sarek/pull/2439) - `--tools` and `--skip_tools` values are no longer marked invalid in Seqera Platform launch forms
 - [#2486](https://github.com/nf-core/sarek/pull/2486) - Use Singularity images in local modules when `containerEngine` is `apptainer`
+- [#2493](https://github.com/nf-core/sarek/pull/2493) - Fix broken links to the usage docs in `docs/output.md` (nf-core/website#4632)
 
 ### Removed
 
