@@ -39,7 +39,7 @@ workflow FASTQ_CREATE_UMI_CONSENSUS_FGBIO {
     // appropriately tagged interleaved FASTQ reads are mapped to the reference
     // bams will not be sorted (hence, sort = false)
     sort = false
-    ALIGN_UMI(BAM2FASTQ.out.reads, map_index, sort, fasta, fai)
+    ALIGN_UMI(BAM2FASTQ.out.reads, map_index, sort, fasta, fai, aligner)
 
     // fixmate adds MQ tag which is required by fgbio GroupReadsByUmi
     // and is not emitted by bwa-mem2

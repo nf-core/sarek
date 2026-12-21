@@ -85,6 +85,11 @@
                         "git_sha": "62ce917fd775aaef732eb82019de069c765adfd3",
                         "installed_by": ["modules"]
                     },
+                    "bwamem3/mem": {
+                        "branch": "master",
+                        "git_sha": "30bab2371cec2d310a100082e69d002ab6f91108",
+                        "installed_by": ["modules"]
+                    },
                     "cat/fastq": {
                         "branch": "master",
                         "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",

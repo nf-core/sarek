@@ -111,6 +111,7 @@ workflow PIPELINE_INITIALISATION {
         params.ascat_loci_rt,
         params.bwa,
         params.bwamem2,
+        params.bwamem3,
         params.bcftools_annotations,
         params.bcftools_annotations_tbi,
         params.bcftools_columns,
