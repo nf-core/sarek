@@ -854,25 +854,24 @@ nextflow_pipeline {
 
 #### Test Scenario Options
 
-| Option                         | Description                                                         |
-| ------------------------------ | ------------------------------------------------------------------- |
-| `failure`                      | Expect the pipeline to fail (boolean)                               |
-| `gpu`                          | Tag as GPU test (default: cpu)                                      |
-| `ignoreFiles`                  | Files to ignore in assertions                                       |
-| `include_freebayes_unfiltered` | Use VCF summary instead of md5 for freebayes unfiltered output      |
-| `include_muse_txt`             | Include MuSE txt file md5 in assertions                             |
-| `include_varlociraptor_vcf`    | Include varlociraptor VCF in assertions                             |
-| `name`                         | Test name (descriptive, used as nf-test test name)                  |
-| `no_conda`                     | Mark as incompatible with conda (default: conda-compatible)         |
-| `no_vcf_md5sum`                | Use VCF summary instead of md5 for all VCF files                    |
-| `params`                       | Map of Nextflow parameters to set                                   |
-| `sentieon`                     | Tag as Sentieon test (default: cpu)                                 |
-| `snapshot_ignore`              | Additional strings to ignore in snapshot output                     |
-| `snapshot_include`             | Only include lines matching this string in snapshot                 |
-| `snapshot`                     | Capture stderr/stdout: `'stderr'`, `'stdout'`, or `'stderr,stdout'` |
-| `stub`                         | Run in stub mode (boolean)                                          |
-| `tag`                          | Additional custom nf-test tag                                       |
-| `vcf_header_check`             | Assert VCF header contains this string                              |
+| Option                         | Description                                                    |
+| ------------------------------ | -------------------------------------------------------------- |
+| `failure`                      | Expect the pipeline to fail (boolean)                          |
+| `gpu`                          | Tag as GPU test (default: cpu)                                 |
+| `ignoreFiles`                  | List of globs of files to ignore in assertions                 |
+| `include_freebayes_unfiltered` | Use VCF summary instead of md5 for freebayes unfiltered output |
+| `include_muse_txt`             | Include MuSE txt file md5 in assertions                        |
+| `include_varlociraptor_vcf`    | Include varlociraptor VCF in assertions                        |
+| `name`                         | Test name (descriptive, used as nf-test test name)             |
+| `no_conda`                     | Mark as incompatible with conda (default: conda-compatible)    |
+| `no_vcf_md5sum`                | Use VCF summary instead of md5 for all VCF files               |
+| `params`                       | Map of Nextflow parameters to set                              |
+| `sentieon`                     | Tag as Sentieon test (default: cpu)                            |
+| `snapshot_ignore`              | Additional strings to ignore in snapshot output                |
+| `snapshot_include`             | Snapshot the stderr and stdout lines containing this string    |
+| `stub`                         | Run in stub mode (boolean)                                     |
+| `tag`                          | Additional custom nf-test tag                                  |
+| `vcf_header_check`             | Assert VCF header contains this string                         |
 
 ### Documentation
 
