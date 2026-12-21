@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2439](https://github.com/nf-core/sarek/pull/2439) - `--tools` and `--skip_tools` values are no longer marked invalid in Seqera Platform launch forms
 - [#2486](https://github.com/nf-core/sarek/pull/2486) - Use Singularity images in local modules when `containerEngine` is `apptainer`
 - [#2493](https://github.com/nf-core/sarek/pull/2493) - Fix broken links to the usage docs in `docs/output.md` (nf-core/website#4632)
+- [#2494](https://github.com/nf-core/sarek/pull/2494) - Fix only muse sump takes -E or -G
 
 ### Removed
 
