@@ -44,7 +44,7 @@ nextflow_pipeline {
             ]
         ],
         [
-            // Mills holds no SNPs, so FilterVariantTranches cannot filter and the HaplotypeCaller VCF is passed on unfiltered
+            // Mills holds no SNPs, so FilterVariantTranches cannot filter and keeps all records with FILTER FilterVariantTranchesNotApplied
             name: "-profile test --input mapped_single_bam.csv --tools haplotypecaller --step variant_calling --wes --nucleotides_per_second 20 --dbsnp null",
             params: [
                 intervals: modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.multi_intervals.bed',
@@ -55,7 +55,8 @@ nextflow_pipeline {
                 nucleotides_per_second: 20,
                 dbsnp: null,
                 dbsnp_tbi: null
-            ]
+            ],
+            no_conda: true
         ]
     ]
 
