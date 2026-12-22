@@ -13,7 +13,7 @@
                     "gawk": "5.3.0"
                 },
                 "DEEPSOMATIC": {
-                    "deepsomatic": "1.10.0"
+                    "deepsomatic": "1.11.0"
                 },
                 "GATK4_CREATESEQUENCEDICTIONARY": {
                     "gatk4": "4.7.0.0"
@@ -190,7 +190,7 @@
                 "samtools-stats-dp.txt:md5,1f1da592b5ef6dc0339d4d0b7b9aa03c",
                 "samtools_alignment_plot.txt:md5,563784066de81f3bc8ccf5fbbe82b3d5",
                 "samtools_insert_size.txt:md5,f3dd80e14876d827eb924c6cc888c782",
-                "testT_vs_testN.deepsomatic.bcftools_stats.txt:md5,661f7ec1250d07c983b9bacce8d907a1",
+                "testT_vs_testN.deepsomatic.bcftools_stats.txt:md5,4d9158bccb604843a7410b246e637d98",
                 "testN.recal.mosdepth.global.dist.txt:md5,bdb8f185c35dd1eec7ce2f69bce57972",
                 "testN.recal.mosdepth.region.dist.txt:md5,f1f1ad86fc280bced1888a5d7d25a3f2",
                 "testN.recal.mosdepth.summary.txt:md5,32ea70ef1b99def3dc900b4afd513a40",
@@ -201,7 +201,7 @@
                 "testT.recal.mosdepth.summary.txt:md5,024649a659caff330dfbef4ac3560542",
                 "testT.recal.regions.bed.gz:md5,14b36a2cf428840aab471f95cfbe399f",
                 "testT.recal.regions.bed.gz.csi:md5,c984bfd7ccac964973c6c1566992b21d",
-                "testT_vs_testN.deepsomatic.FILTER.summary:md5,f518a15301e24595633338ca6dcdc805",
+                "testT_vs_testN.deepsomatic.FILTER.summary:md5,86e847a5dcc3c8b5df8359d6df2c67dd",
                 "testT_vs_testN.deepsomatic.TsTv.count:md5,7c0980a08616cc73015426b8419de417"
             ],
             "No BAM files",
@@ -209,7 +209,7 @@
             [
                 [
                     "testT_vs_testN.deepsomatic.g.vcf.gz",
-                    "VcfFile [chromosomes=[chr22], sampleCount=1, variantCount=195, phased=false, phasedAutodetect=false]"
+                    "VcfFile [chromosomes=[chr22], sampleCount=1, variantCount=203, phased=false, phasedAutodetect=false]"
                 ],
                 [
                     "testT_vs_testN.deepsomatic.vcf.gz",
@@ -218,7 +218,7 @@
             ],
             "No warnings"
         ],
-        "timestamp": "2026-10-30T10:19:46.197419381",
+        "timestamp": "2026-12-22T09:23:39.111754262",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
