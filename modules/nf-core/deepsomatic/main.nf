@@ -1,8 +1,11 @@
+// Copyright (c) the nf-core community under an open-source MIT license.
+// See https://github.com/nf-core/modules for full license, file patching instructions and upstream contributing.
+
 process DEEPSOMATIC {
     tag "$meta.id"
     label 'process_high'
 
-    container "docker.io/google/deepsomatic:1.10.0" // Keep in sync with versions_deepsomatic.
+    container "docker.io/google/deepsomatic:1.11.0" // Keep in sync with versions_deepsomatic.
     input:
     tuple val(meta), path(input_normal), path(index_normal), path(input_tumor), path(index_tumor), path(intervals)
     tuple val(meta2), path(fasta)
@@ -14,7 +17,7 @@ process DEEPSOMATIC {
     tuple val(meta), path("${prefix}.vcf.gz.tbi")  ,  emit: vcf_tbi
     tuple val(meta), path("${prefix}.g.vcf.gz")    ,  emit: gvcf
     tuple val(meta), path("${prefix}.g.vcf.gz.tbi"),  emit: gvcf_tbi
-    tuple val("${task.process}"), val("deepsomatic"), val("1.10.0"), emit: versions_deepsomatic, topic: versions
+    tuple val("${task.process}"), val("deepsomatic"), val("1.11.0"), emit: versions_deepsomatic, topic: versions
 
     when:
     task.ext.when == null || task.ext.when

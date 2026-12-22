@@ -368,7 +368,7 @@ Unless `baserecalibrator` is listed under `--skip_tools` in the nextflow command
 
 The CSV files are auto-generated and can be used by Sarek for further processing and/or variant calling.
 
-See the [`input`](../usage#input-sample-sheet-configurations) section in the usage documentation for further reading and documentation on how to make the most of them.
+See the [`input`](usage.md#input-sample-sheet-configurations) section in the usage documentation for further reading and documentation on how to make the most of them.
 
 <details markdown="1">
 <summary>Output files:</summary>
@@ -397,7 +397,7 @@ If some results from a variant caller do not appear here, please check out the `
 
 ### SNVs and small indels
 
-For single nucleotide variants (SNVs) and small indels, multiple tools are available for normal (germline), tumor-only, and tumor-normal (somatic) paired data. For a list of the appropriate tool(s) for the data and sequencing type at hand, please check [here](../usage#which-tool).
+For single nucleotide variants (SNVs) and small indels, multiple tools are available for normal (germline), tumor-only, and tumor-normal (somatic) paired data. For a list of the appropriate tool(s) for the data and sequencing type at hand, please check [here](usage.md#which-variant-calling-tool-is-implemented-for-which-data-type).
 
 #### bcftools
 
@@ -1040,7 +1040,7 @@ It also detects subclonal gains and losses and evaluates the most likely average
 **Output directory: `{outdir}/variant_calling/controlfreec/{tumorsample,tumorsample_vs_normalsample}/`**
 
 - `config.txt`
-  - Configuration file used to run Control-FREEC. It contains the sample `sex` from the samplesheet, unless `--cf_omit_sex` is set (see [usage](../usage#handle-control-freec-error-stdlength_error-cannot-create-stdvector-larger-than-max_size))
+  - Configuration file used to run Control-FREEC. It contains the sample `sex` from the samplesheet, unless `--cf_omit_sex` is set (see [usage](usage.md#handle-control-freec-error-stdlength_error-cannot-create-stdvector-larger-than-max_size))
 - `<tumorsample>_BAF.png` and `<tumorsample_vs_normalsample>_BAF.png`
   - image of BAF plot
 - `<tumorsample>_ratio.log2.png` and `<tumorsample_vs_normalsample>_ratio.log2.png`

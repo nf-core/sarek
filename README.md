@@ -151,6 +151,7 @@ We thank the following people for their extensive assistance in the development 
 - [bjornnystedt](https://github.com/bjornnystedt)
 - [cgpu](https://github.com/cgpu)
 - [Chela James](https://github.com/chelauk)
+- [Daesun Ryu](https://github.com/Daesun-Ryu)
 - [David Mas-Ponte](https://github.com/davidmasp)
 - [Edmund Miller](https://github.com/edmundmiller)
 - [Famke Bäuerle](https://github.com/famosab)

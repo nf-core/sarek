@@ -20,22 +20,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [#2411](https://github.com/nf-core/sarek/pull/2411) - Pass `tools` and `skip_tools` into `PIPELINE_INITIALISATION` and `FASTQ_PREPROCESS_GATK` via `take:` instead of reading `params` directly
 - [#2434](https://github.com/nf-core/sarek/pull/2434) - Document the FilterVariantTranches settings and correct the joint germline calling output docs ([#1946](https://github.com/nf-core/sarek/issues/1946))
+- [#2497](https://github.com/nf-core/sarek/pull/2497) - Update DeepSomatic to 1.11.0, which retrains the WGS models, so WGS calls differ from 1.10.0; the WES and FFPE models are unchanged
 
 ### Fixed
 
+- [#2340](https://github.com/nf-core/sarek/pull/2340) - CNVkit and single-sample TIDDIT now call every sample instead of only the first when several samples enter the same calling step ([#2273](https://github.com/nf-core/sarek/issues/2273))
 - [#2353](https://github.com/nf-core/sarek/pull/2353) - Update `gatk4/haplotypecaller` so dbSNP is no longer copied back from scratch into every HaplotypeCaller work directory ([#1127](https://github.com/nf-core/sarek/issues/1127))
 - [#2412](https://github.com/nf-core/sarek/pull/2412) - `--tools` and `--skip_tools` are now case-insensitive (e.g. `--tools DeepVariant,Strelka`), based on [#1188](https://github.com/nf-core/sarek/pull/1188) by [@adamrtalbot](https://github.com/adamrtalbot)
 - [#2416](https://github.com/nf-core/sarek/pull/2416) - Without `--dbsnp`, `--known_indels` or `--known_snps`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are passed on unfiltered instead of being dropped from annotation and QC
 - [#2417](https://github.com/nf-core/sarek/pull/2417) - `--tools sentieon_dnascope,sentieon_haplotyper --joint_germline` no longer fails at start-up, and the two joint VCFs are published to their own caller's folder instead of overwriting each other in `sentieon_dnascope`
 - [#2433](https://github.com/nf-core/sarek/pull/2433) - Single-sample VCFs that FilterVariantTranches cannot filter (no variants, or no overlap with the resources) keep all records with FILTER `FilterVariantTranchesNotApplied` instead of failing the run ([#1146](https://github.com/nf-core/sarek/issues/1146))
 - [#2439](https://github.com/nf-core/sarek/pull/2439) - `--tools` and `--skip_tools` values are no longer marked invalid in Seqera Platform launch forms
+- [#2486](https://github.com/nf-core/sarek/pull/2486) - Use Singularity images in local modules when `containerEngine` is `apptainer`
+- [#2493](https://github.com/nf-core/sarek/pull/2493) - Fix broken links to the usage docs in `docs/output.md` (nf-core/website#4632)
+- [#2494](https://github.com/nf-core/sarek/pull/2494) - Fix only muse sump takes -E or -G
 
 ### Removed
 
 ### Dependencies - modules
 
-| Dependency | Old version | New version |
-| ---------- | ----------- | ----------- |
+| Dependency  | Old version | New version |
+| ----------- | ----------- | ----------- |
+| deepsomatic | 1.10.0      | 1.11.0      |
 
 ### Dependencies - plugins
 
