@@ -232,7 +232,7 @@
                     "bcftools": "1.23.1"
                 },
                 "DEEPSOMATIC": {
-                    "deepsomatic": "1.10.0"
+                    "deepsomatic": "1.11.0"
                 },
                 "GATK4_CREATESEQUENCEDICTIONARY": {
                     "gatk4": "4.7.0.0"
@@ -389,7 +389,7 @@
                 "WARN: nf-core pipelines do not accept positional arguments. The positional argument `true` has been detected."
             ]
         ],
-        "timestamp": "2026-10-30T10:21:00.077402226",
+        "timestamp": "2026-12-22T11:16:15.462696",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
