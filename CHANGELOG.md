@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#2412](https://github.com/nf-core/sarek/pull/2412) - `--tools` and `--skip_tools` are now case-insensitive (e.g. `--tools DeepVariant,Strelka`), based on [#1188](https://github.com/nf-core/sarek/pull/1188) by [@adamrtalbot](https://github.com/adamrtalbot)
 - [#2416](https://github.com/nf-core/sarek/pull/2416) - Without `--dbsnp`, `--known_indels` or `--known_snps`, single-sample VCFs from GATK HaplotypeCaller, Parabricks HaplotypeCaller and Sentieon Haplotyper are passed on unfiltered instead of being dropped from annotation and QC
 - [#2417](https://github.com/nf-core/sarek/pull/2417) - `--tools sentieon_dnascope,sentieon_haplotyper --joint_germline` no longer fails at start-up, and the two joint VCFs are published to their own caller's folder instead of overwriting each other in `sentieon_dnascope`
+- [#2426](https://github.com/nf-core/sarek/pull/2426) - Restart samplesheets in `csv/` now list only existing files
+- [#2426](https://github.com/nf-core/sarek/pull/2426) - Parabricks `csv/mapped.csv` has a `cram,crai` header for CRAM output
 - [#2439](https://github.com/nf-core/sarek/pull/2439) - `--tools` and `--skip_tools` values are no longer marked invalid in Seqera Platform launch forms
 - [#2486](https://github.com/nf-core/sarek/pull/2486) - Use Singularity images in local modules when `containerEngine` is `apptainer`
 - [#2493](https://github.com/nf-core/sarek/pull/2493) - Fix broken links to the usage docs in `docs/output.md` (nf-core/website#4632)
@@ -60,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Added
 
 - [#2412](https://github.com/nf-core/sarek/pull/2412) - Parse `--tools` / `--skip_tools` once in `main.nf` into lowercased Lists passed down via `take:` (use `'x' in tools` in `.nf` files), and lowercased `process.ext.tools` / `process.ext.skip_tools` lists for `'x' in task.ext.tools` checks in `conf/modules/*.config`
+- [#2426](https://github.com/nf-core/sarek/pull/2426) - Pipeline tests check that files listed in `csv/*.csv` exist and snapshot their md5
 
 #### Changed
 

@@ -44,6 +44,9 @@
                 }
             },
             [
+                "mapped.csv:md5,c526a2224c3c9bba255db84c1ca574d9"
+            ],
+            [
                 "csv",
                 "csv/mapped.csv",
                 "multiqc",
@@ -277,6 +280,9 @@
                     "xz": "5.8.3"
                 }
             },
+            [
+                "mapped.csv:md5,f6b314183bbe0cce71b9ee46516bcd16"
+            ],
             [
                 "csv",
                 "csv/mapped.csv",
@@ -538,6 +544,10 @@
                     "vcftools": "0.1.17"
                 }
             },
+            [
+                "mapped.csv:md5,927f11f0475b51fff7ad107fcd605b26",
+                "variantcalled.csv:md5,bdd9af940b6982142cbd47ff7affabab"
+            ],
             [
                 "csv",
                 "csv/mapped.csv",
@@ -836,6 +846,9 @@
                 }
             },
             [
+                "mapped.csv:md5,f6b314183bbe0cce71b9ee46516bcd16"
+            ],
+            [
                 "csv",
                 "csv/mapped.csv",
                 "multiqc",
@@ -1063,6 +1076,9 @@
                 }
             },
             [
+                "mapped.csv:md5,f6b314183bbe0cce71b9ee46516bcd16"
+            ],
+            [
                 "csv",
                 "csv/mapped.csv",
                 "multiqc",
@@ -1286,6 +1302,9 @@
                     "xz": "5.8.3"
                 }
             },
+            [
+                "mapped.csv:md5,f6b314183bbe0cce71b9ee46516bcd16"
+            ],
             [
                 "csv",
                 "csv/mapped.csv",

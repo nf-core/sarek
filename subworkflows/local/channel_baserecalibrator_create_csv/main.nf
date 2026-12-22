@@ -7,54 +7,30 @@ workflow CHANNEL_BASERECALIBRATOR_CREATE_CSV {
         cram_table_bqsr         // channel: [mandatory] meta, file, index, table
         tools                   //
         skip_tools              //
+        step                    //
+        csv_subfolder           //
         outdir                  //
 
     main:
+        // Without markduplicates, this csv is only written from --step prepare_recalibration
+        def csv_name = ('sentieon_dedup' in tools || 'markduplicates' !in skip_tools) ? "markduplicates.csv" : "sorted.csv"
+
         // Creating csv files to restart from this step
-        if ( 'sentieon_dedup' in tools ) {
-            cram_table_bqsr.collectFile(keepHeader: true, skip: 1, sort: true, storeDir: "${outdir}/csv") { meta, file, index, _table ->
-                def patient    = meta.patient
-                def sample     = meta.sample
-                def sex        = meta.sex
-                def status     = meta.status
-                def is_bam     = file.name.endsWith('.bam')
-                def type       = is_bam ? "bam" : "cram"
-                def type_index = is_bam ? "bai" : "crai"
-                def align_file  = "${outdir}/preprocessing/sentieon_dedup/${sample}/${file.name}"
-                def align_index = "${outdir}/preprocessing/sentieon_dedup/${sample}/${index.name}"
-                def table_file  = "${outdir}/preprocessing/recal_table/${sample}/${sample}.recal.table"
+        cram_table_bqsr.collectFile(keepHeader: true, skip: 1, sort: true, storeDir: "${outdir}/csv") { meta, file, index, _table ->
+            def patient    = meta.patient
+            def sample     = meta.sample
+            def sex        = meta.sex
+            def status     = meta.status
+            def is_bam     = file.name.endsWith('.bam')
+            def type       = is_bam ? "bam" : "cram"
+            def type_index = is_bam ? "bai" : "crai"
+            // Picard's *.md.bai is published as *.md.bam.bai, see CHANNEL_MARKDUPLICATES_CREATE_CSV
+            def index_name  = is_bam && index.name.endsWith('.bai') && !index.name.endsWith('.bam.bai') ? "${file.name}.bai" : index.name
+            // From --step prepare_recalibration, the input files are not published, so list them as given
+            def align_file  = step == 'prepare_recalibration' ? file.toUriString() : "${outdir}/preprocessing/${csv_subfolder}/${sample}/${file.name}"
+            def align_index = step == 'prepare_recalibration' ? index.toUriString() : "${outdir}/preprocessing/${csv_subfolder}/${sample}/${index_name}"
+            def table_file  = "${outdir}/preprocessing/recal_table/${sample}/${sample}.recal.table"
 
-                ["markduplicates.csv", "patient,sex,status,sample,${type},${type_index},table\n${patient},${sex},${status},${sample},${align_file},${align_index},${table_file}\n"]
-            }
-        } else if ('markduplicates' !in skip_tools) {
-            cram_table_bqsr.collectFile(keepHeader: true, skip: 1, sort: true, storeDir: "${outdir}/csv") { meta, file, index, _table ->
-                def patient    = meta.patient
-                def sample     = meta.sample
-                def sex        = meta.sex
-                def status     = meta.status
-                def is_bam     = file.name.endsWith('.bam')
-                def type       = is_bam ? "bam" : "cram"
-                def type_index = is_bam ? "bai" : "crai"
-                def align_file  = "${outdir}/preprocessing/markduplicates/${sample}/${file.name}"
-                def align_index = "${outdir}/preprocessing/markduplicates/${sample}/${index.name}"
-                def table_file  = "${outdir}/preprocessing/recal_table/${sample}/${sample}.recal.table"
-
-                ["markduplicates.csv", "patient,sex,status,sample,${type},${type_index},table\n${patient},${sex},${status},${sample},${align_file},${align_index},${table_file}\n"]
-            }
-        } else {
-            cram_table_bqsr.collectFile(keepHeader: true, skip: 1, sort: true, storeDir: "${outdir}/csv") { meta, file, index, _table ->
-                def patient    = meta.patient
-                def sample     = meta.sample
-                def sex        = meta.sex
-                def status     = meta.status
-                def is_bam     = file.name.endsWith('.bam')
-                def type       = is_bam ? "bam" : "cram"
-                def type_index = is_bam ? "bai" : "crai"
-                def align_file  = "${outdir}/preprocessing/${sample}/mapped/${file.name}"
-                def align_index = "${outdir}/preprocessing/${sample}/mapped/${index.name}"
-                def table_file  = "${outdir}/preprocessing/${sample}/recal_table/${sample}.recal.table"
-
-                ["sorted.csv", "patient,sex,status,sample,${type},${type_index},table\n${patient},${sex},${status},${sample},${align_file},${align_index},${table_file}\n"]
-            }
+            [csv_name, "patient,sex,status,sample,${type},${type_index},table\n${patient},${sex},${status},${sample},${align_file},${align_index},${table_file}\n"]
         }
 }
