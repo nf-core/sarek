@@ -1,3 +1,6 @@
+// Copyright (c) the nf-core community under an open-source MIT license.
+// See https://github.com/nf-core/modules for full license, file patching instructions and upstream contributing.
+
 process GATK4_FILTERVARIANTTRANCHES {
     tag "${meta.id}"
     label 'process_low'
@@ -16,8 +19,9 @@ process GATK4_FILTERVARIANTTRANCHES {
     path dict
 
     output:
-    tuple val(meta), path("*.vcf.gz"), emit: vcf, optional: true
-    tuple val(meta), path("*.vcf.gz.tbi"), emit: tbi, optional: true
+    tuple val(meta), path("*.vcf.gz"), emit: vcf
+    tuple val(meta), path("*.vcf.gz.tbi"), emit: tbi
+    tuple val(meta), path("*.filtervarianttranches.log"), emit: log, optional: true
     tuple val("${task.process}"), val('gatk4'), eval("gatk --version | sed -n '/GATK.*v/s/.*v//p'"), topic: versions, emit: versions_gatk4
 
     when:
@@ -36,30 +40,41 @@ process GATK4_FILTERVARIANTTRANCHES {
         avail_mem = (task.memory.mega * 0.8).intValue()
     }
     """
-    status=0
-    gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
+    # tee keeps stderr live and in a log for the grep below; PIPESTATUS gives the GATK status with or without pipefail
+    { gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
         FilterVariantTranches \\
         --variant ${vcf} \\
         ${resource_list} \\
         --output ${prefix}.filtered.vcf.gz \\
         --tmp-dir . \\
         ${args} \\
-        2> filtervarianttranches.log || status=\$?
-    cat filtervarianttranches.log >&2
+        2>&1 1>&3 | tee gatk_stderr.log >&2; status=\${PIPESTATUS[0]}; } 3>&1 || true
 
     if [ \$status -ne 0 ]; then
-        # These errors mean the scores or resources leave nothing to filter, any other error fails the task
+        # GATK raises these when the scores or resources leave nothing to filter; any other error fails the task
         reason=\$(grep -F -m 1 \\
             -e 'VCF contains no variants or no variants with INFO score key' \\
             -e 'Neither SNP nor indel resource contains variants overlapping input' \\
             -e 'SNPs are present in input VCF, but cannot be filtered' \\
             -e 'Indels are present in input VCF, but cannot be filtered' \\
-            filtervarianttranches.log || true)
+            gatk_stderr.log || true)
         if [ -z "\$reason" ]; then
             exit \$status
         fi
-        echo "${meta.id}: FilterVariantTranches cannot filter this VCF, no filtered VCF was written. GATK: \$reason" >&2
+        # This message also means a wrong --info-key, so accept it only for a VCF without records
+        if [[ "\$reason" == *'VCF contains no variants'* ]] && [ "\$(gzip -dcf ${vcf} | grep -vc '^#' || true)" -gt 0 ]; then
+            exit \$status
+        fi
+        echo "${meta.id}: FilterVariantTranches cannot filter this VCF, records are kept with FILTER FilterVariantTranchesNotApplied. GATK: \$reason" \\
+            | tee ${prefix}.filtervarianttranches.log >&2
         rm -f ${prefix}.filtered.vcf.gz*
+        gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
+            VariantFiltration \\
+            --variant ${vcf} \\
+            --output ${prefix}.filtered.vcf.gz \\
+            --filter-name FilterVariantTranchesNotApplied \\
+            --filter-expression true \\
+            --tmp-dir .
     fi
     """
 

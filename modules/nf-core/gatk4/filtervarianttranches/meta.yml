@@ -12,7 +12,12 @@ tools:
         and high-performance computing features make it capable of taking on projects of any size.
       homepage: https://gatk.broadinstitute.org/hc/en-us
       documentation: https://gatk.broadinstitute.org/hc/en-us/articles/360051308071-FilterVariantTranches
-      doi: 10.1158/1538-7445.AM2017-3590
+      doi: "10.1101/gr.107524.110"
+      publication:
+        author: "McKenna, A., Hanna, M., Banks, E., Sivachenko, A., Cibulskis, K., Kernytsky, A., Garimella, K., Altshuler, D., Gabriel, S., Daly, M. & DePristo, M. A."
+        year: 2010
+        title: "The Genome Analysis Toolkit: A MapReduce framework for analyzing next-generation DNA sequencing data"
+        source: "Genome Research"
       licence: ["Apache-2.0"]
       identifier: ""
 input:
@@ -38,13 +43,11 @@ input:
         ontologies: []
   - resources:
       type: list
-      description: resource A VCF containing known SNP and or INDEL sites. Can be supplied
-        as many times as necessary
+      description: resource A VCF containing known SNP and or INDEL sites. Can be supplied as many times as necessary
       pattern: "*.vcf.gz"
   - resources_index:
       type: list
-      description: Index of resource VCF containing known SNP and or INDEL sites. Can
-        be supplied as many times as necessary
+      description: Index of resource VCF containing known SNP and or INDEL sites. Can be supplied as many times as necessary
       pattern: "*.vcf.gz"
   - fasta:
       type: file
@@ -70,7 +73,10 @@ output:
             e.g. [ id:'test', single_end:false ]
       - "*.vcf.gz":
           type: file
-          description: VCF file
+          description: |
+            Filtered VCF file. When FilterVariantTranches cannot filter the input (no resource variants
+            overlapping the input, or SNPs or indels that cannot be filtered), all input records are kept
+            with FILTER FilterVariantTranchesNotApplied. Header-only when the input VCF has no records.
           pattern: "*.vcf.gz"
           ontologies:
             - edam: http://edamontology.org/format_3989 # GZIP format
@@ -82,8 +88,19 @@ output:
             e.g. [ id:'test', single_end:false ]
       - "*.vcf.gz.tbi":
           type: file
-          description: VCF index file
+          description: Filtered VCF index file
           pattern: "*.vcf.gz.tbi"
+          ontologies: []
+  log:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "*.filtervarianttranches.log":
+          type: file
+          description: The GATK error that stopped filtering. Only written when FilterVariantTranches cannot filter the input
+          pattern: "*.filtervarianttranches.log"
           ontologies: []
   versions_gatk4:
     - - ${task.process}:
@@ -110,3 +127,17 @@ authors:
   - "@FriederikeHanssen"
 maintainers:
   - "@FriederikeHanssen"
+containers:
+  docker:
+    linux/amd64:
+      name: community.wave.seqera.io/library/gatk4-lite:4.7.0.0--79918b8b2632f4b1
+      build_id: bd-79918b8b2632f4b1_1
+      scan_id: sc-3494a4d719069a23_2
+  singularity:
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/gatk4-lite:4.7.0.0--f28eb03ad3b2bcd5
+      build_id: bd-f28eb03ad3b2bcd5_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/ce/ce8f4142326abbb74e28b97633a200b09439c54480803343b1cf13dc19e51ae5/data
+  conda:
+    linux/amd64:
+      lock_file: modules/nf-core/gatk4/filtervarianttranches/.conda-lock/linux_amd64-bd-79918b8b2632f4b1_1.txt
