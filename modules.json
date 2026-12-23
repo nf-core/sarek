@@ -148,7 +148,7 @@
                     },
                     "deepsomatic": {
                         "branch": "master",
-                        "git_sha": "a064a845f0c2afec03e02ae7e8cfb832486a2ea1",
+                        "git_sha": "f3a024a78bbb2813d456215c8a591ce5c5ff6b89",
                         "installed_by": ["modules"]
                     },
                     "deepvariant/rundeepvariant": {
