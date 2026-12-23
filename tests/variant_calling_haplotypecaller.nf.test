@@ -44,8 +44,8 @@ nextflow_pipeline {
             ]
         ],
         [
-            // Mills holds no SNPs, so FilterVariantTranches cannot filter and keeps all records with FILTER FilterVariantTranchesNotApplied
-            name: "-profile test --input mapped_single_bam.csv --tools haplotypecaller --step variant_calling --wes --nucleotides_per_second 20 --dbsnp null",
+            // Mills holds no SNPs, so SNPs get FILTER FilterVariantTranchesNotApplied and --filter_vcfs removes them
+            name: "-profile test --input mapped_single_bam.csv --tools haplotypecaller --step variant_calling --wes --nucleotides_per_second 20 --dbsnp null --filter_vcfs",
             params: [
                 intervals: modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.multi_intervals.bed',
                 input: "${projectDir}/tests/csv/3.0/mapped_single_bam.csv",
@@ -54,7 +54,8 @@ nextflow_pipeline {
                 wes: true,
                 nucleotides_per_second: 20,
                 dbsnp: null,
-                dbsnp_tbi: null
+                dbsnp_tbi: null,
+                filter_vcfs: true
             ],
             no_conda: true
         ]

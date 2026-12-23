@@ -74,9 +74,9 @@ output:
       - "*.vcf.gz":
           type: file
           description: |
-            Filtered VCF file. When FilterVariantTranches cannot filter the input (no resource variants
-            overlapping the input, or SNPs or indels that cannot be filtered), all input records are kept
-            with FILTER FilterVariantTranchesNotApplied. Header-only when the input VCF has no records.
+            Filtered VCF file. SNPs or indels without a match in the resources cannot be filtered and are kept
+            with FILTER FilterVariantTranchesNotApplied, records of the other type are filtered. All records get
+            this FILTER when neither type can be filtered. Header-only when the input VCF has no records.
           pattern: "*.vcf.gz"
           ontologies:
             - edam: http://edamontology.org/format_3989 # GZIP format
@@ -99,7 +99,7 @@ output:
             e.g. [ id:'test', single_end:false ]
       - "*.filtervarianttranches.log":
           type: file
-          description: The GATK error that stopped filtering. Only written when FilterVariantTranches cannot filter the input
+          description: The GATK error that stopped filtering. Only written when some or all records cannot be filtered
           pattern: "*.filtervarianttranches.log"
           ontologies: []
   versions_gatk4:

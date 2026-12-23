@@ -29,8 +29,8 @@ workflow VCF_VARIANT_FILTERING_HAPLOTYPECALLER {
 
     FILTERVARIANTTRANCHES(CNNSCOREVARIANTS.out.vcf.join(CNNSCOREVARIANTS.out.tbi, failOnDuplicate: true, failOnMismatch: true).combine(intervals_bed_combined), known_sites, known_sites_tbi, fasta_, fasta_fai_, dict_)
 
-    // The log is only written when FilterVariantTranches cannot filter the VCF
-    FILTERVARIANTTRANCHES.out.log.subscribe { meta, _log -> log.warn("${meta.id} (${meta.variantcaller}): FilterVariantTranches cannot filter this VCF, all records are kept with FILTER FilterVariantTranchesNotApplied") }
+    // The log is only written when FilterVariantTranches cannot filter some or all records
+    FILTERVARIANTTRANCHES.out.log.subscribe { meta, log_ -> log.warn("${meta.id} (${meta.variantcaller}): ${log_.text.trim()} --filter_vcfs removes these records with its default criteria.") }
 
     filtered_vcf = FILTERVARIANTTRANCHES.out.vcf
         // remove no longer necessary field: num_intervals

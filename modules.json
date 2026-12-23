@@ -259,7 +259,8 @@
                     "gatk4/filtervarianttranches": {
                         "branch": "master",
                         "git_sha": "fb63352e84fdf93e11e1de743cc05cb249fcde11",
-                        "installed_by": ["modules"]
+                        "installed_by": ["modules"],
+                        "patch": "modules/nf-core/gatk4/filtervarianttranches/gatk4-filtervarianttranches.diff"
                     },
                     "gatk4/gatherbqsrreports": {
                         "branch": "master",
