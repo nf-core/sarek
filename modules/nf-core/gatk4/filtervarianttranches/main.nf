@@ -40,78 +40,72 @@ process GATK4_FILTERVARIANTTRANCHES {
         avail_mem = (task.memory.mega * 0.8).intValue()
     }
     """
-    filter_tranches() {
-        # tee keeps stderr live and in a log for the grep below; PIPESTATUS gives the GATK status with or without pipefail
-        { gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
-            FilterVariantTranches \\
-            --variant "\$1" \\
-            ${resource_list} \\
-            --output "\$2" \\
-            --tmp-dir . \\
-            ${args} \\
-            2>&1 1>&3 | tee gatk_stderr.log >&2; status=\${PIPESTATUS[0]}; } 3>&1 || true
+    # tee keeps stderr live and in a log for the grep below; PIPESTATUS gives the GATK status with or without pipefail
+    { gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
+        FilterVariantTranches \\
+        --variant ${vcf} \\
+        ${resource_list} \\
+        --output ${prefix}.filtered.vcf.gz \\
+        --tmp-dir . \\
+        ${args} \\
+        2>&1 1>&3 | tee gatk_stderr.log >&2; status=\${PIPESTATUS[0]}; } 3>&1 || true
 
+    if [ \$status -ne 0 ]; then
         # GATK raises these when the scores or resources leave nothing to filter; any other error fails the task
         reason=\$(grep -F -m 1 \\
             -e 'VCF contains no variants or no variants with INFO score key' \\
             -e 'Neither SNP nor indel resource contains variants overlapping input' \\
             -e 'SNPs are present in input VCF, but cannot be filtered' \\
             -e 'Indels are present in input VCF, but cannot be filtered' \\
-            gatk_stderr.log | sed 's/.*Bad input: //' || true)
-        if [ \$status -ne 0 ] && [ -z "\$reason" ]; then
+            gatk_stderr.log || true)
+        if [ -z "\$reason" ]; then
             exit \$status
         fi
-    }
-
-    select_variants() {
-        gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
-            SelectVariants --variant ${vcf} --tmp-dir . "\$@"
-    }
-
-    flag_all() {
+        # This message also means a wrong --info-key, so accept it only for a VCF without records
+        if [[ "\$reason" == *'VCF contains no variants'* ]] && [ "\$(gzip -dcf ${vcf} | grep -vc '^#' || true)" -gt 0 ]; then
+            exit \$status
+        fi
+        # GATK rejects the whole VCF when only one type has no match, so flag that type and filter the rest
+        case "\$reason" in
+            *'SNPs are present'*) type=SNP; expression='vc.isSNP()' ;;
+            *'Indels are present'*) type=INDEL; expression='vc.isIndel()' ;;
+            *) type=''; expression=true ;;
+        esac
+        echo "FilterVariantTranches cannot filter \${type:-any} records, they are kept with FILTER FilterVariantTranchesNotApplied. GATK: \${reason#*Bad input: }" \\
+            | tee ${prefix}.filtervarianttranches.log >&2
+        rm -f ${prefix}.filtered.vcf.gz*
         gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
             VariantFiltration \\
-            --variant "\$1" \\
-            --output "\$2" \\
+            --variant ${vcf} \\
+            --output ${prefix}.filtered.vcf.gz \\
             --filter-name FilterVariantTranchesNotApplied \\
-            --filter-expression true \\
+            --filter-expression "\$expression" \\
             --tmp-dir .
-    }
 
-    filter_tranches ${vcf} ${prefix}.filtered.vcf.gz
-
-    if [ \$status -ne 0 ]; then
-        rm -f ${prefix}.filtered.vcf.gz*
-        unfiltered=''
-        case "\$reason" in
-            'SNPs are present'*) unfiltered=SNP ;;
-            'Indels are present'*) unfiltered=INDEL ;;
-            'VCF contains no variants'*)
-                # This message also means a wrong --info-key, so accept it only for a VCF without SNPs and indels
-                select_variants --select-type-to-include SNP --select-type-to-include INDEL --output scorable.vcf
-                if grep -qv '^#' scorable.vcf; then
-                    exit \$status
-                fi
-                ;;
-        esac
-        echo "FilterVariantTranches cannot filter \${unfiltered:-any} records, they are kept with FILTER FilterVariantTranchesNotApplied. GATK: \$reason" \\
-            | tee ${prefix}.filtervarianttranches.log >&2
-
-        if [ -z "\$unfiltered" ]; then
-            flag_all ${vcf} ${prefix}.filtered.vcf.gz
-        else
-            select_variants --select-type-to-include \$unfiltered --output unfiltered.vcf
-            select_variants --select-type-to-exclude \$unfiltered --output filterable.vcf
-            flag_all unfiltered.vcf unfiltered.flagged.vcf
-            filter_tranches filterable.vcf filterable.filtered.vcf
-            if [ \$status -ne 0 ]; then
-                # Only records that are neither SNP nor indel are left
-                flag_all filterable.vcf filterable.filtered.vcf
-            fi
+        if [ -n "\$type" ]; then
+            gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
+                SelectVariants \\
+                --variant ${prefix}.filtered.vcf.gz \\
+                --select-type-to-include \$type \\
+                --output flagged.vcf \\
+                --tmp-dir .
+            gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
+                SelectVariants \\
+                --variant ${prefix}.filtered.vcf.gz \\
+                --select-type-to-exclude \$type \\
+                --output filterable.vcf \\
+                --tmp-dir .
+            gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
+                FilterVariantTranches \\
+                --variant filterable.vcf \\
+                ${resource_list} \\
+                --output filtered.vcf \\
+                --tmp-dir . \\
+                ${args}
             gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
                 MergeVcfs \\
-                --INPUT filterable.filtered.vcf \\
-                --INPUT unfiltered.flagged.vcf \\
+                --INPUT filtered.vcf \\
+                --INPUT flagged.vcf \\
                 --OUTPUT ${prefix}.filtered.vcf.gz \\
                 --TMP_DIR .
         fi
