@@ -1,0 +1,90 @@
+Changes in component 'nf-core/gatk4/filtervarianttranches'
+'modules/nf-core/gatk4/filtervarianttranches/environment.yml' is unchanged
+Changes in 'gatk4/filtervarianttranches/meta.yml':
+--- modules/nf-core/gatk4/filtervarianttranches/meta.yml
++++ modules/nf-core/gatk4/filtervarianttranches/meta.yml
+@@ -74,9 +74,9 @@
+       - "*.vcf.gz":
+           type: file
+           description: |
+-            Filtered VCF file. When FilterVariantTranches cannot filter the input (no resource variants
+-            overlapping the input, or SNPs or indels that cannot be filtered), all input records are kept
+-            with FILTER FilterVariantTranchesNotApplied. Header-only when the input VCF has no records.
++            Filtered VCF file. SNPs or indels without a match in the resources cannot be filtered and are kept
++            with FILTER FilterVariantTranchesNotApplied, records of the other type are filtered. All records get
++            this FILTER when neither type can be filtered. Header-only when the input VCF has no records.
+           pattern: "*.vcf.gz"
+           ontologies:
+             - edam: http://edamontology.org/format_3989 # GZIP format
+@@ -99,7 +99,7 @@
+             e.g. [ id:'test', single_end:false ]
+       - "*.filtervarianttranches.log":
+           type: file
+-          description: The GATK error that stopped filtering. Only written when FilterVariantTranches cannot filter the input
++          description: The GATK error that stopped filtering. Only written when some or all records cannot be filtered
+           pattern: "*.filtervarianttranches.log"
+           ontologies: []
+   versions_gatk4:
+
+Changes in 'gatk4/filtervarianttranches/main.nf':
+--- modules/nf-core/gatk4/filtervarianttranches/main.nf
++++ modules/nf-core/gatk4/filtervarianttranches/main.nf
+@@ -65,7 +65,13 @@
+         if [[ "\$reason" == *'VCF contains no variants'* ]] && [ "\$(gzip -dcf ${vcf} | grep -vc '^#' || true)" -gt 0 ]; then
+             exit \$status
+         fi
+-        echo "${meta.id}: FilterVariantTranches cannot filter this VCF, records are kept with FILTER FilterVariantTranchesNotApplied. GATK: \$reason" \\
++        # GATK rejects the whole VCF when only one type has no match, so flag that type and filter the rest
++        case "\$reason" in
++            *'SNPs are present'*) type=SNP; expression='vc.isSNP()' ;;
++            *'Indels are present'*) type=INDEL; expression='vc.isIndel()' ;;
++            *) type=''; expression=true ;;
++        esac
++        echo "FilterVariantTranches cannot filter \${type:-any} records, they are kept with FILTER FilterVariantTranchesNotApplied. GATK: \${reason#*Bad input: }" \\
+             | tee ${prefix}.filtervarianttranches.log >&2
+         rm -f ${prefix}.filtered.vcf.gz*
+         gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
+@@ -73,8 +79,36 @@
+             --variant ${vcf} \\
+             --output ${prefix}.filtered.vcf.gz \\
+             --filter-name FilterVariantTranchesNotApplied \\
+-            --filter-expression true \\
++            --filter-expression "\$expression" \\
+             --tmp-dir .
++
++        if [ -n "\$type" ]; then
++            gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
++                SelectVariants \\
++                --variant ${prefix}.filtered.vcf.gz \\
++                --select-type-to-include \$type \\
++                --output flagged.vcf \\
++                --tmp-dir .
++            gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
++                SelectVariants \\
++                --variant ${prefix}.filtered.vcf.gz \\
++                --select-type-to-exclude \$type \\
++                --output filterable.vcf \\
++                --tmp-dir .
++            gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
++                FilterVariantTranches \\
++                --variant filterable.vcf \\
++                ${resource_list} \\
++                --output filtered.vcf \\
++                --tmp-dir . \\
++                ${args}
++            gatk --java-options "-Xmx${avail_mem}M -XX:-UsePerfData" \\
++                MergeVcfs \\
++                --INPUT filtered.vcf \\
++                --INPUT flagged.vcf \\
++                --OUTPUT ${prefix}.filtered.vcf.gz \\
++                --TMP_DIR .
++        fi
+     fi
+     """
+ 
+
+'modules/nf-core/gatk4/filtervarianttranches/.conda-lock/linux_amd64-bd-79918b8b2632f4b1_1.txt' is unchanged
+'modules/nf-core/gatk4/filtervarianttranches/tests/main.nf.test.snap' was removed
+'modules/nf-core/gatk4/filtervarianttranches/tests/nextflow.config' was removed
+'modules/nf-core/gatk4/filtervarianttranches/tests/main.nf.test' was removed
+************************************************************
