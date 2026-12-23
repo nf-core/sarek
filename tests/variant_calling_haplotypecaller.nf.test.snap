@@ -803,10 +803,10 @@
                 "test.haplotypecaller.vcf.gz:md5,aadd1bbde5bfb0b1af58ad9cf8f1c2f7"
             ],
             [
-                "WARN: test (haplotypecaller): FilterVariantTranches cannot filter this VCF, all records are kept with FILTER FilterVariantTranchesNotApplied"
+                "WARN: test (haplotypecaller): FilterVariantTranches cannot filter any records, they are kept with FILTER FilterVariantTranchesNotApplied. GATK: Neither SNP nor indel resource contains variants overlapping input.  Filtering cannot be performed. --filter_vcfs removes these records with its default criteria."
             ]
         ],
-        "timestamp": "2026-12-22T16:31:43.854821136",
+        "timestamp": "2026-12-23T20:17:09.555901468",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.10.4"
