@@ -12,6 +12,7 @@ on:
 
 jobs:
   ncbench-upload:
+    if: github.repository == 'nf-core/sarek' && (github.event_name != 'workflow_dispatch' || inputs.germline_default_agilent)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -19,53 +20,63 @@ jobs:
         include:
           # TODO: Add in other test profiles
           - profile: germline_default_agilent
-            enabled: ${{ ( github.repository == 'nf-core/sarek' ) && ( github.event_name != 'workflow_dispatch' || inputs.germline_default_agilent ) }}
     steps:
       - name: Download pipeline
         uses: actions/checkout@v4
 
-      - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+      - name: Download files from AWS
+        env:
+          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+        run: |
+          set -euo pipefail
+          S3_RESULTS="s3://${AWS_S3_BUCKET}/sarek/results-${GITHUB_SHA}/test_full_germline_ncbench_agilent"
+          aws s3 sync \
+            "${S3_RESULTS}/variant_calling" \
+            ./variant_calling \
+            --region eu-west-1 \
+            --no-sign-request \
+            --exclude "*" \
+            --include "*.vcf.gz" \
+            --exclude "*.g.vcf.gz"
+          aws s3 cp \
+            "${S3_RESULTS}/pipeline_info/nf_core_sarek_software_mqc_versions.yml" \
+            ./nf_core_sarek_software_mqc_versions.yml \
+            --region eu-west-1 \
+            --no-sign-request
 
       - name: Extract Versions
         id: extract_versions
         run: |
-          PIPELINE_VERSION=$(awk -F"'" '/manifest {/,/version/ {if(/version/) print $2}' nextflow.config)
-          echo "PIPELINE_VERSION=${PIPELINE_VERSION}" >> $GITHUB_ENV
-          echo "PIPELINE_VERSION_NO_DOTS=$(echo $PIPELINE_VERSION | tr -d '.')" >> $GITHUB_ENV
+          set -euo pipefail
+          VERSIONS_FILE="nf_core_sarek_software_mqc_versions.yml"
 
-          nextflow inspect -profile test_full_germline_ncbench_agilent . --outdir ./inspect >> inspect.json
+          PIPELINE_VERSION=$(awk -F"'" '/manifest \{/,/version/ {if(/version/) print $2}' nextflow.config)
+          if [[ -z "${PIPELINE_VERSION}" ]]; then
+            echo "Error: could not extract pipeline version from nextflow.config" >&2
+            exit 1
+          fi
+          echo "PIPELINE_VERSION=${PIPELINE_VERSION}" >> "$GITHUB_ENV"
+          echo "PIPELINE_VERSION_NO_DOTS=${PIPELINE_VERSION//./}" >> "$GITHUB_ENV"
 
-          FASTP_VERSION=$(jq -r '.processes[] | select(.name == "NFCORE_SAREK:SAREK:FASTP") | .container' inspect.json | awk -F':' '{print $NF}'  | cut -d "-" -f 1)
-          echo "FASTP_VERSION=${FASTP_VERSION}" >> $GITHUB_ENV
+          export_version() {
+            local var_name="$1"
+            local expr="$2"
+            local version
+            version=$(yq "${expr} // \"\"" "${VERSIONS_FILE}")
+            if [[ -z "${version}" ]]; then
+              echo "Error: missing version for ${expr} in ${VERSIONS_FILE}" >&2
+              exit 1
+            fi
+            echo "${var_name}=${version}" >> "$GITHUB_ENV"
+          }
 
-          BWA_VERSION=$(jq -r '.processes[] | select(.name == "NFCORE_SAREK:SAREK:PREPARE_GENOME:BWAMEM1_INDEX") | .container' inspect.json | awk -F':' '{print $NF}'  | cut -d "-" -f 1)
-          echo "BWA_VERSION=${BWA_VERSION}" >> $GITHUB_ENV
-
-          BQSR_VERSION=$(jq -r '.processes[] | select(.name == "NFCORE_SAREK:SAREK:BAM_BASERECALIBRATOR:GATK4_BASERECALIBRATOR") | .container' inspect.json | awk -F':' '{print $NF}'  | cut -d "-" -f 1)
-          echo "BQSR_VERSION=${BQSR_VERSION}" >> $GITHUB_ENV
-
-          DEEPVARIANT_VERSION=$(jq -r '.processes[] | select(.name == "NFCORE_SAREK:SAREK:BAM_VARIANT_CALLING_GERMLINE_ALL:BAM_VARIANT_CALLING_DEEPVARIANT:DEEPVARIANT") | .container' inspect.json | awk -F':' '{print $NF}'  | cut -d "-" -f 1)
-          echo "DEEPVARIANT_VERSION=${DEEPVARIANT_VERSION}" >> $GITHUB_ENV
-
-          FREEBAYES_VERSION=$(jq -r '.processes[] | select(.name == "NFCORE_SAREK:SAREK:BAM_VARIANT_CALLING_SOMATIC_ALL:BAM_VARIANT_CALLING_FREEBAYES:FREEBAYES") | .container' inspect.json | awk -F':' '{print $NF}'  | cut -d "-" -f 1)
-          echo "FREEBAYES_VERSION=${FREEBAYES_VERSION}" >> $GITHUB_ENV
-
-          HAPLOTYPECALLER_VERSION=$(jq -r '.processes[] | select(.name == "NFCORE_SAREK:SAREK:BAM_VARIANT_CALLING_GERMLINE_ALL:BAM_VARIANT_CALLING_HAPLOTYPECALLER:GATK4_HAPLOTYPECALLER") | .container' inspect.json | awk -F':' '{print $NF}'  | cut -d "-" -f 1)
-          echo "HAPLOTYPECALLER_VERSION=${HAPLOTYPECALLER_VERSION}" >> $GITHUB_ENV
-
-          STRELKA_VERSION=$(jq -r '.processes[] | select(.name == "NFCORE_SAREK:SAREK:BAM_VARIANT_CALLING_GERMLINE_ALL:BAM_VARIANT_CALLING_SINGLE_STRELKA:STRELKA_SINGLE") | .container' inspect.json | awk -F':' '{print $NF}'  | cut -d "-" -f 1)
-          echo "STRELKA_VERSION=${STRELKA_VERSION}" >> $GITHUB_ENV
-
-      - name: Download files from AWS
-        uses: keithweaver/aws-s3-github-action@v1.0.0
-        if: ${{ matrix.enabled }}
-        with:
-          source: "s3://${{ secrets.AWS_S3_BUCKET }}/sarek/results-${{ github.sha }}/test_full_germline_ncbench_agilent/variant_calling"
-          command: sync
-          aws_region: eu-west-1
-          destination: ./variant_calling
-          flags: --no-sign-request --include ".vcf.gz" --exclude "g.vcf.gz"
+          export_version FASTP_VERSION '.FASTP.fastp'
+          export_version BWA_VERSION '.BWAMEM1_MEM.bwa'
+          export_version BQSR_VERSION '.GATK4_BASERECALIBRATOR.gatk4'
+          export_version DEEPVARIANT_VERSION '.DEEPVARIANT_RUNDEEPVARIANT.deepvariant'
+          export_version FREEBAYES_VERSION '.FREEBAYES.freebayes'
+          export_version HAPLOTYPECALLER_VERSION '.GATK4_HAPLOTYPECALLER.gatk4'
+          export_version STRELKA_VERSION '.STRELKA_SINGLE.strelka'
 
       - name: Install requests
         run: pip install requests
