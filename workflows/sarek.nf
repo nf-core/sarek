@@ -6,6 +6,7 @@
 
 include { paramsSummaryMap                                  } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                              } from '../subworkflows/nf-core/utils_nfcore_pipeline'
+include { fastqHeader                                       } from 'plugin/nf-core-utils'
 include { softwareVersionsToYAML                            } from 'plugin/nf-core-utils'
 include { methodsDescriptionText                            } from '../subworkflows/local/utils_nfcore_sarek_pipeline'
 
@@ -662,10 +663,10 @@ workflow SAREK {
 // Add readgroup to meta and remove lane
 def addReadgroupToMeta(meta, files) {
     def CN = params.seq_center ? "CN:${params.seq_center}\\t" : ''
-    def flowcell = flowcellLaneFromFastq(files[0])
+    def flowcell = flowcellFromFastq(files[0])
 
     // Check if flowcell ID matches
-    if (flowcell && flowcell != flowcellLaneFromFastq(files[1])) {
+    if (flowcell && flowcell != flowcellFromFastq(files[1])) {
         error("Flowcell ID does not match for paired reads of sample ${meta.id} - ${files}")
     }
 
@@ -681,49 +682,8 @@ def addReadgroupToMeta(meta, files) {
     return [meta, files]
 }
 
-// Parse first line of a FASTQ file, return the flowcell id and lane number.
-def flowcellLaneFromFastq(path) {
-    // First line of FASTQ file contains sequence identifier plus optional description
-    def firstLine = readFirstLineOfFastq(path)
-    def flowcell_id = null
-
-    // Expected format from ILLUMINA
-    // cf https://en.wikipedia.org/wiki/FASTQ_format#Illumina_sequence_identifiers
-    // Five fields:
-    // @<instrument>:<lane>:<tile>:<x-pos>:<y-pos>...
-    // Seven fields or more (from CASAVA 1.8+):
-    // "@<instrument>:<run number>:<flowcell ID>:<lane>:<tile>:<x-pos>:<y-pos>..."
-
-    def fields = firstLine ? firstLine.split(':') : []
-    if (fields.size() == 5) {
-        // Get the instrument name as flowcell ID
-        flowcell_id = fields[0].substring(1)
-    }
-    else if (fields.size() >= 7) {
-        // Get the actual flowcell ID
-        flowcell_id = fields[2]
-    }
-    else if (fields.size() != 0) {
-        log.warn("FASTQ file(${path}): Cannot extract flowcell ID from ${firstLine}")
-    }
-    return flowcell_id
-}
-
-// Get first line of a FASTQ file
-def readFirstLineOfFastq(path) {
-    def line = null
-    try {
-        path.withInputStream { stream ->
-            def InputStream gzipStream = new java.util.zip.GZIPInputStream(stream)
-            def Reader decoder = new InputStreamReader(gzipStream, 'ASCII')
-            def BufferedReader buffered = new BufferedReader(decoder)
-            line = buffered.readLine()
-            assert line.startsWith('@')
-        }
-    }
-    catch (Exception e) {
-        log.warn("FASTQ file(${path}): Error streaming")
-        log.warn("${e.message}")
-    }
-    return line
+// Flowcell ID from the first read header; the old five-field Illumina header has none, so use its instrument
+def flowcellFromFastq(path) {
+    def header = fastqHeader(path)
+    return header.flowcell ?: header.instrument
 }
