@@ -4,6 +4,7 @@
 // For all modules here:
 // A when clause condition is defined in the conf/modules.config to determine if the module should be run
 
+include { FREEBAYES_ROUND_GQ                         } from '../../../modules/local/freebayes_round_gq'
 include { BCFTOOLS_SORT                              } from '../../../modules/nf-core/bcftools/sort'
 include { FREEBAYES                                  } from '../../../modules/nf-core/freebayes'
 include { GATK4_MERGEVCFS as MERGE_FREEBAYES         } from '../../../modules/nf-core/gatk4/mergevcfs'
@@ -29,15 +30,18 @@ workflow BAM_VARIANT_CALLING_FREEBAYES {
 
     BCFTOOLS_SORT(FREEBAYES.out.vcf)
 
-    // Figuring out if there is one or more vcf(s) from the same sample
-    bcftools_vcf_out = BCFTOOLS_SORT.out.vcf.branch{ meta, _vcf ->
-        // Use meta.num_intervals to asses number of intervals
-        intervals:    meta.num_intervals > 1
+    bcftools_vcf_out = BCFTOOLS_SORT.out.vcf.branch { meta, _vcf ->
+        paired: meta.num_intervals > 1 && meta.normal_id != null && meta.tumor_id != null
+        intervals: meta.num_intervals > 1
         no_intervals: meta.num_intervals <= 1
     }
 
-    // Only when using intervals
-    vcf_to_merge = bcftools_vcf_out.intervals.map{ meta, vcf -> [ groupKey(meta, meta.num_intervals), vcf ]}.groupTuple()
+    // MergeVcfs can declare GQ as Integer while copying fractional sample values.
+    FREEBAYES_ROUND_GQ(bcftools_vcf_out.paired)
+    vcf_to_merge = bcftools_vcf_out.intervals
+        .mix(FREEBAYES_ROUND_GQ.out.vcf)
+        .map { meta, vcf -> [groupKey(meta, meta.num_intervals), vcf] }
+        .groupTuple()
     MERGE_FREEBAYES(vcf_to_merge, ch_dict)
 
     // Only when no_intervals
