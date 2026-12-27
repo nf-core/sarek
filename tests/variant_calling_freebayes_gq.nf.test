@@ -1,0 +1,102 @@
+import java.util.zip.GZIPInputStream
+
+nextflow_pipeline {
+
+    name "FreeBayes genotype quality"
+    script "../main.nf"
+
+    tag "freebayes"
+    tag "cpu"
+
+    def fixture = new File("tests/fixtures/freebayes_gq").canonicalPath
+    def scenarios = [
+        [name: "merges paired FreeBayes VCFs with integer GQ", noIntervals: false],
+        [name: "preserves fractional GQ without interval merging", noIntervals: true]
+    ]
+
+    scenarios.each { scenario ->
+        test(scenario.name) {
+            when {
+                params {
+                    def samples = new File(outputDir, "samplesheet.csv")
+                    samples.parentFile.mkdirs()
+                    samples.text = [
+                        "patient,sex,status,sample,cram,crai",
+                        "toy,XX,0,Z_NORMAL,${fixture}/normal.cram,${fixture}/normal.cram.crai",
+                        "toy,XX,1,A_TUMOR,${fixture}/tumor.cram,${fixture}/tumor.cram.crai"
+                    ].join("\n") + "\n"
+
+                    input = samples.path
+                    step = "variant_calling"
+                    tools = "freebayes"
+                    skip_tools = "multiqc,mosdepth,samtools,versions,bcftools,vcftools"
+                    sentieon_dnascope_model = null
+                    genome = null
+                    igenomes_ignore = true
+                    fasta = "${fixture}/reference.fa"
+                    fasta_fai = "${fixture}/reference.fa.fai"
+                    dict = "${fixture}/reference.dict"
+                    intervals = scenario.noIntervals ? null : "${fixture}/intervals.bed"
+                    wes = true
+                    nucleotides_per_second = 1
+                    no_intervals = scenario.noIntervals
+                    filter_vcfs = true
+                    outdir = outputDir
+                }
+            }
+
+            then {
+                assert workflow.success
+                assert workflow.trace.tasks().count { it.name.contains(":FREEBAYES_ROUND_GQ") } == (scenario.noIntervals ? 0 : 2)
+                assert workflow.trace.tasks().count {
+                    it.name.contains(":BAM_VARIANT_CALLING_SOMATIC_ALL:") && it.name.contains(":MERGE_FREEBAYES")
+                } ==
+                    (scenario.noIntervals ? 0 : 1)
+                assert workflow.trace.tasks().any { it.name.contains(":FILTER_VCFS") }
+
+                def vcfs = []
+                new File(outputDir).eachFileRecurse { file ->
+                    if (file.name == "A_TUMOR_vs_Z_NORMAL.freebayes.filtered.bcftools_filtered.vcf.gz") {
+                        vcfs.add(file)
+                    }
+                }
+                assert vcfs.size() == 1
+                assert new File(vcfs[0].path + ".tbi").isFile()
+
+                def lines = new GZIPInputStream(vcfs[0].newInputStream()).withCloseable { stream ->
+                    stream.getText("UTF-8").readLines()
+                }
+                def type = scenario.noIntervals ? "Float" : "Integer"
+                assert lines.any { it.startsWith("##FORMAT=<ID=GQ,Number=1,Type=${type},") }
+
+                // With samples already in lexical order, HTSJDK can copy genotypes without decoding GQ.
+                def samples = lines.find { it.startsWith("#CHROM") }.split("\t")
+                assert samples.drop(9).toList() == ["A_TUMOR", "Z_NORMAL"]
+                def records = lines.findAll { !it.startsWith("#") }.collect { it.split("\t") }
+                assert records.collect { [it[0], it[1], it[3], it[4]] } ==
+                    [["toy", "101", "C", "A"], ["toy", "301", "G", "A"]]
+
+                records.eachWithIndex { record, index ->
+                    def keys = record[8].split(":").toList()
+                    assert keys.containsAll(["GT", "GQ", "DP", "AD"])
+                    def tumour = record[9].split(":")
+                    def normal = record[10].split(":")
+                    assert tumour[keys.indexOf("GT")] == "0/1"
+                    assert tumour[keys.indexOf("DP")] == "10"
+                    assert tumour[keys.indexOf("AD")] == ["7,3", "5,5"][index]
+                    assert normal[keys.indexOf("GT")] == "0/0"
+                    assert normal[keys.indexOf("DP")] == "10"
+                    assert normal[keys.indexOf("AD")] == "10,0"
+
+                    def gq = keys.indexOf("GQ")
+                    if (scenario.noIntervals) {
+                        assert [tumour[gq], normal[gq]].every { it ==~ /[0-9]+\.[0-9]+/ }
+                    } else {
+                        assert tumour[gq] == ["39", "111"][index]
+                        assert normal[gq] == "35"
+                    }
+                }
+            }
+        }
+    }
+}

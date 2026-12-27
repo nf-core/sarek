@@ -449,6 +449,8 @@ For further reading and documentation see the [bcftools manual](https://samtools
 
 [FreeBayes](https://github.com/ekg/freebayes) is a Bayesian genetic variant detector designed to find small polymorphisms, specifically SNPs, indels, MNPs, and complex events smaller than the length of a short-read sequencing alignment. For further reading and documentation see the [FreeBayes manual](https://github.com/ekg/freebayes/blob/master/README.md#user-manual-and-guide).
 
+Before merging multiple intervals for a tumour-normal pair, Sarek rounds the genotype qualities (`FORMAT/GQ`) in the FreeBayes VCF to the nearest integer. It rounds ties up and preserves missing values.
+
 <details markdown="1">
 <summary>Output files for all samples</summary>
 

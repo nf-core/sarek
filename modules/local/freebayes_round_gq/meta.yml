@@ -1,0 +1,53 @@
+name: freebayes_round_gq
+description: Round FreeBayes genotype qualities before merging paired interval VCFs
+keywords:
+  - freebayes
+  - genotype quality
+  - vcf
+tools:
+  - pysam:
+      description: Python interface to HTSlib
+      homepage: https://pysam.readthedocs.io/
+      documentation: https://pysam.readthedocs.io/en/latest/api.html
+      licence: ["MIT"]
+      identifier: biotools:pysam
+input:
+  - - meta:
+        type: map
+        description: Sample metadata
+    - vcf:
+        type: file
+        description: Sorted FreeBayes interval calls
+        pattern: "*.vcf{,.gz}"
+output:
+  vcf:
+    - - meta:
+          type: map
+          description: Sample metadata
+      - "*.gq.vcf.gz":
+          type: file
+          description: BGZF-compressed calls with integer FORMAT/GQ
+          pattern: "*.gq.vcf.gz"
+  versions_pysam:
+    - - "${task.process}":
+          type: string
+          description: Process name
+      - pysam:
+          type: string
+          description: Tool name
+      - "python3 -c 'import pysam; print(pysam.__version__)'":
+          type: eval
+          description: Command to report the pysam version
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: Process name
+      - pysam:
+          type: string
+          description: Tool name
+      - "python3 -c 'import pysam; print(pysam.__version__)'":
+          type: eval
+          description: Command to report the pysam version
+authors:
+  - "@Daesun-Ryu"
