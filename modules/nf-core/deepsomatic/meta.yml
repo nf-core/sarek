@@ -14,7 +14,12 @@ tools:
       homepage: "https://github.com/google/deepsomatic"
       documentation: "https://github.com/google/deepsomatic"
       tool_dev_url: "https://github.com/google/deepsomatic"
-      doi: "10.1101/2024.08.16.608331"
+      doi: "10.1038/s41587-025-02839-x"
+      publication:
+        author: "Park, J., Cook, D. E., Chang, P., Kolesnikov, A., Brambrink, L., Mier, J. C., Gardner, J., McNulty, B., Sacco, S., Keskus, A. G., Bryant, A., Ahmad, T., Shetty, J., Zhao, Y., Tran, B., Narzisi, G., Helland, A., Yoo, B., Pushel, I., Lansdon, L. A., Bi, C., Walter, A., Gibson, M., Pastinen, T., Reiman, R., Mankame, S., Ranallo-Benavidez, T. R., Brown, C., Robine, N., Barthel, F. P., Farooqi, M. S., Miga, K. H., Carroll, A., Kolmogorov, M., Paten, B. & Shafin, K."
+        year: 2025
+        title: "Accurate somatic small variant discovery for multiple sequencing technologies with DeepSomatic"
+        source: "Nature Biotechnology"
       licence:
         - "BSD-3-clause"
       identifier: "biotools:deepsomatic"
@@ -134,7 +139,7 @@ output:
       - deepsomatic:
           type: string
           description: The name of the tool
-      - 1.10.0:
+      - 1.11.0:
           type: eval
           description: The expression to obtain the version of the tool
 topics:
@@ -145,7 +150,7 @@ topics:
       - deepsomatic:
           type: string
           description: The name of the tool
-      - 1.10.0:
+      - 1.11.0:
           type: eval
           description: The expression to obtain the version of the tool
 authors:

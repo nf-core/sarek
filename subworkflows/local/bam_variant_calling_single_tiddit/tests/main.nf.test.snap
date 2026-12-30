@@ -1,0 +1,57 @@
+{
+    "BAM_VARIANT_CALLING_SINGLE_TIDDIT - multiple samples - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "sample1",
+                        "variantcaller": "tiddit"
+                    },
+                    "sample1.tiddit.vcf.gz"
+                ],
+                [
+                    {
+                        "id": "sample2",
+                        "variantcaller": "tiddit"
+                    },
+                    "sample2.tiddit.vcf.gz"
+                ],
+                [
+                    {
+                        "id": "sample3",
+                        "variantcaller": "tiddit"
+                    },
+                    "sample3.tiddit.vcf.gz"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "sample1",
+                        "variantcaller": "tiddit"
+                    },
+                    "sample1.tiddit.vcf.gz.tbi"
+                ],
+                [
+                    {
+                        "id": "sample2",
+                        "variantcaller": "tiddit"
+                    },
+                    "sample2.tiddit.vcf.gz.tbi"
+                ],
+                [
+                    {
+                        "id": "sample3",
+                        "variantcaller": "tiddit"
+                    },
+                    "sample3.tiddit.vcf.gz.tbi"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-17T10:10:06.743826",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

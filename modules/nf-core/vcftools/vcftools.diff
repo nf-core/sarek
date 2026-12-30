@@ -1,0 +1,19 @@
+Changes in component 'nf-core/vcftools'
+'modules/nf-core/vcftools/environment.yml' is unchanged
+'modules/nf-core/vcftools/meta.yml' is unchanged
+Changes in 'vcftools/main.nf':
+--- modules/nf-core/vcftools/main.nf
++++ modules/nf-core/vcftools/main.nf
+@@ -1,6 +1,7 @@
+ process VCFTOOLS {
+     tag "$meta.id"
+     label 'process_single'
++    label 'error_ignore'
+ 
+     conda "${moduleDir}/environment.yml"
+     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
+
+'modules/nf-core/vcftools/tests/main.nf.test.snap' was removed
+'modules/nf-core/vcftools/tests/nextflow.config' was removed
+'modules/nf-core/vcftools/tests/main.nf.test' was removed
+************************************************************
