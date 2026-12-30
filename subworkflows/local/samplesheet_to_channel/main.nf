@@ -125,7 +125,7 @@ workflow SAMPLESHEET_TO_CHANNEL {
         .map { _patient_sample, num_lanes, ch_items ->
             def (meta, fastq_1, fastq_2, spring_1, spring_2, table, cram, crai, bam, bai, contamination, vcf, variantcaller) = ch_items
 
-            if (contamination) {
+            if (contamination || contamination == 0) {
                 meta = meta + [ contamination: contamination]
             }
             // `lane` is optional for a sample with a single row: default it so ids and read groups stay unique
